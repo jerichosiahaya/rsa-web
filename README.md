@@ -29,7 +29,7 @@
 
 **Contents:** [Features](#features) · [Quick start](#quick-start) · [Configuration](#configuration) ·
 [Tech stack](#tech-stack) · [Architecture](#architecture) · [Database](#database) ·
-[Design &amp; accessibility](#design--accessibility) · [Brand](#brand) ·
+[Design &amp; accessibility](#design--accessibility) · [Brand](#brand) · [Demo data](#demo-data) ·
 [Migrating from PHP](#migrating-from-the-php-version) · [Scripts](#scripts) ·
 [Testing](#testing) · [Operations](#operations)
 
@@ -74,6 +74,12 @@ npm run dev                         # http://localhost:3000
 ```
 
 `user:create` prints a generated password, or uses `RSA_NEW_PASSWORD` when it is set.
+
+Want something to click around in? Skip `user:create` and load the demo data instead:
+
+```sh
+npm run db:seed                     # then sign in as admin / demo-password
+```
 
 For production: `npm run build`, then run `npm run db:migrate` on every deploy, then `npm start`.
 
@@ -257,6 +263,41 @@ marker**: the moment RSA reminds you about. It stays legible down to 16px.
 
 Keep the mark on its blue tile. Don't recolor, stretch or rotate it.
 
+## Demo data
+
+`npm run db:seed` fills an empty database with realistic, made-up data for
+development, demos and screenshots:
+
+- **250 customers** (`--customers N`): Papuan and Indonesian names, about 8% companies
+  and government offices with fleets, phone numbers, and Jayapura and Sentani addresses.
+- **About 350 Toyota cars:** weighted toward the models a Jayapura dealer
+  actually sells (Avanza, Innova, Hilux, Fortuner…), with `PA` plates and
+  plausible VINs and engine numbers. A few new cars don't have plates yet.
+- **A simulated service history for each car:** a first service one month
+  after delivery, then about every six months with real-world early or late
+  visits. Mileage grows with use, and fleet cars drive more. About one owner in
+  six stops coming back, so the overdue list is realistic.
+- **Bookings:** completed bookings for about 60% of services (the rest are walk-ins),
+  some cancellations, and open bookings for cars due soon. These include a few
+  no-shows, bookings made by a driver or contact person, and some for today.
+- **Demo users** `admin`, `siti` and `budi` (password `demo-password`, or
+  `RSA_DEMO_PASSWORD`). They are created only if they don't exist yet.
+
+Everything is generated around today's date, so the dashboard always has cars
+due today, this week and overdue. The cars' current state (odometer, last and
+next service) matches their history exactly. The same `--seed` gives the same
+data.
+
+Safety: the seeder refuses to run with `NODE_ENV=production` and refuses to touch a
+database that already has customers or cars. `--reset` deletes **all**
+customers, cars, bookings and service records first (users are kept).
+
+```sh
+npm run db:seed -- --reset --customers 1000 --seed 7
+```
+
+The README screenshots are taken from this demo data.
+
 ## Migrating from the PHP version
 
 The old PHP app used `pelanggan`, `mobil`, `detail_servis` and `riwayat`
@@ -283,6 +324,7 @@ phone numbers, duplicate VINs, and a second open booking for the same car
 | `npm run db:generate` | Generate a migration from schema changes |
 | `npm run db:migrate` | Apply pending migrations |
 | `npm run db:studio` | Browse the database (Drizzle Studio) |
+| `npm run db:seed` | Load realistic demo data (see [Demo data](#demo-data)) |
 | `npm run db:import-legacy` | Import data from the PHP schema |
 | `npm run user:create` | Create a user (e.g. the first admin) |
 | `npm run theme` | Regenerate the M3 color tokens from a seed color |

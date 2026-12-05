@@ -16,7 +16,8 @@
     "user:create": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env scripts/create-user.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "theme": "tsx scripts/generate-theme.ts",
-    "icons": "tsx scripts/generate-icons.ts"
+    "icons": "tsx scripts/generate-icons.ts",
+    "db:seed": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env scripts/seed-demo.ts"
   },
   "dependencies": {
     "@fontsource/roboto": "^5.3.0",
