@@ -46,10 +46,19 @@ export function daysBetween(from: string, to: string): number {
 }
 
 /** 'YYYY-MM-DD' -> 'DD-MM-YYYY' for display. Returns '-' for empty values. */
-export function displayDate(value: string | null | undefined): string {
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const WEEKDAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+
+/**
+ * Readable Indonesian date, e.g. "5 Jul 2024" (or "Jumat, 5 Jul 2024" with
+ * weekday). Month names avoid the day/month ambiguity of numeric formats.
+ */
+export function displayDate(value: string | null | undefined, opts: { weekday?: boolean } = {}): string {
   if (!value || !isIsoDate(value)) return "-";
-  const [y, m, d] = value.split("-");
-  return `${d}-${m}-${y}`;
+  const [y, m, d] = value.split("-").map(Number);
+  const text = `${d} ${MONTHS[m - 1]} ${y}`;
+  if (!opts.weekday) return text;
+  return `${WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${text}`;
 }
 
 /** Interval between the default service cycles. */

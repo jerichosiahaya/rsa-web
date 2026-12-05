@@ -1,5 +1,6 @@
 import { ActionForm } from "@/components/ActionForm";
-import { Button, IconButton } from "@/components/Button";
+import { Button } from "@/components/Button";
+import { Notice } from "@/components/Notice";
 import { Card, DetailItem, DetailList, DueChip } from "@/components/Display";
 import { TopAppBar } from "@/components/Navigation";
 import { TextField } from "@/components/TextField";
@@ -28,8 +29,15 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: vehicle.plateNumber ?? vehicle.vin };
 }
 
-export default async function VehiclePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function VehiclePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ notice?: string }>;
+}) {
   const { vehicle, customer, openBooking } = await loadVehicle(params);
+  const { notice } = await searchParams;
   const href = `/vehicles/${vehicle.id}`;
   const due = vehicle.nextServiceDate ? daysBetween(today(), vehicle.nextServiceDate) : null;
   const wa = whatsappReminderUrl({
@@ -46,7 +54,11 @@ export default async function VehiclePage({ params }: { params: Promise<{ id: st
         back="/"
         actions={
           <>
-            {wa && <IconButton icon="chat" label="Kirim pengingat WhatsApp" href={wa} external />}
+            {wa && (
+              <Button variant="outlined" icon="chat" href={wa} external>
+                WhatsApp
+              </Button>
+            )}
             <Button variant="outlined" icon="history" href={`${href}/history`}>
               Riwayat
             </Button>
@@ -59,6 +71,7 @@ export default async function VehiclePage({ params }: { params: Promise<{ id: st
           </>
         }
       />
+      <Notice code={notice} />
 
       <div className="grid">
         <Card
@@ -81,7 +94,7 @@ export default async function VehiclePage({ params }: { params: Promise<{ id: st
             <DetailItem
               icon="event"
               label="Booking"
-              value={openBooking ? `${displayDate(openBooking.scheduledDate)}, ${hhmm(openBooking.scheduledTime)} · ${openBooking.contactName}` : null}
+              value={openBooking ? `${displayDate(openBooking.scheduledDate, { weekday: true })}, ${hhmm(openBooking.scheduledTime)} · ${openBooking.contactName}` : null}
             />
           </DetailList>
         </Card>

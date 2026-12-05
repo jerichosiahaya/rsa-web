@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon, type IconName } from "./Icon";
-import { IconButton } from "./Button";
+import { Button } from "./Button";
 import type { ReactNode } from "react";
 import { NavLinks } from "./NavLinks";
 
@@ -29,7 +29,13 @@ export function AppShell({ destinations, footer, children }: { destinations: Nav
 export function TopAppBar({ title, back, actions }: { title: string; back?: string; actions?: ReactNode }) {
   return (
     <header className="top-app-bar">
-      {back && <IconButton icon="arrow_back" label="Kembali" href={back} />}
+      {back && (
+        <span className="back">
+          <Button variant="text" icon="arrow_back" href={back}>
+            Kembali
+          </Button>
+        </span>
+      )}
       <h1>{title}</h1>
       {actions && <div className="actions">{actions}</div>}
     </header>

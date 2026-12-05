@@ -17,26 +17,26 @@ export async function createBookingAction(vehicleId: number, _prev: ActionState,
   const result = await run(async () => {
     await createBooking(getDb(), await requireUser(), vehicleId, fields(formData));
   });
-  return result ?? done("/bookings");
+  return result ?? done("/bookings?notice=booking-created");
 }
 
 export async function rescheduleBookingAction(bookingId: number, _prev: ActionState, formData: FormData) {
   const result = await run(async () => {
     await rescheduleBooking(getDb(), await requireUser(), bookingId, fields(formData));
   });
-  return result ?? done("/bookings");
+  return result ?? done("/bookings?notice=booking-updated");
 }
 
 export async function cancelBookingAction(bookingId: number, _prev: ActionState, _formData: FormData) {
   const result = await run(async () => {
     await cancelBooking(getDb(), await requireUser(), bookingId);
   });
-  return result ?? done("/bookings?tab=cancelled");
+  return result ?? done("/bookings?tab=cancelled&notice=booking-cancelled");
 }
 
 export async function recordServiceAction(vehicleId: number, _prev: ActionState, formData: FormData) {
   const result = await run(async () => {
     await recordService(getDb(), await requireUser(), vehicleId, fields(formData));
   });
-  return result ?? done(`/vehicles/${vehicleId}`);
+  return result ?? done(`/vehicles/${vehicleId}?notice=service-recorded`);
 }

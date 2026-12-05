@@ -1,9 +1,6 @@
 import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { Icon } from "./Icon";
 
-// Controls that always display a value need the label floated from the start.
-const ALWAYS_FLOAT = new Set(["date", "time", "datetime-local", "month"]);
-
 type FieldProps = { label: string; name: string; supporting?: string };
 
 /** M3 outlined text field with a floating label. */
@@ -16,14 +13,13 @@ export function TextField({
   ...input
 }: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
   const inputId = id ?? name;
-  const float = ALWAYS_FLOAT.has(type) ? " always-float" : "";
   return (
     <div className="field">
-      <div className={`field-box${float}`}>
-        <input id={inputId} name={name} type={type} placeholder=" " aria-describedby={supporting ? `${inputId}-sup` : undefined} {...input} />
+      <div className="field-box">
+        <input id={inputId} name={name} type={type} aria-describedby={supporting ? `${inputId}-sup` : undefined} {...input} />
         <label htmlFor={inputId}>
           {label}
-          {input.required ? "*" : ""}
+          {input.required ? <span aria-hidden="true"> *</span> : null}
         </label>
       </div>
       {supporting && (
@@ -46,7 +42,7 @@ export function TextAreaField({
   return (
     <div className="field">
       <div className="field-box">
-        <textarea id={inputId} name={name} placeholder=" " rows={3} {...rest} />
+        <textarea id={inputId} name={name} rows={3} {...rest} />
         <label htmlFor={inputId}>{label}</label>
       </div>
       {supporting && <small className="supporting">{supporting}</small>}
@@ -65,7 +61,7 @@ export function SelectField({
   const inputId = id ?? name;
   return (
     <div className="field">
-      <div className="field-box always-float">
+      <div className="field-box">
         <select id={inputId} name={name} {...rest}>
           {options.map((o) => (
             <option key={o.value} value={o.value}>

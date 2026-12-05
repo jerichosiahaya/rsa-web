@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/ActionForm";
+import { DialogForm } from "@/components/DialogForm";
+import { PasswordField } from "@/components/PasswordField";
 import { Avatar, Card, Chip } from "@/components/Display";
 import { PageTitle } from "@/components/Navigation";
 import { SelectField, TextField } from "@/components/TextField";
@@ -28,7 +30,9 @@ export default async function UsersPage() {
                   <th>Pengguna</th>
                   <th>Peran</th>
                   <th>Login terakhir</th>
-                  <th>Aksi</th>
+                  <th>
+                    <span className="sr-only">Aksi</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -43,7 +47,7 @@ export default async function UsersPage() {
                         </div>
                       </div>
                     </td>
-                    <td>
+                    <td data-label="Peran">
                       <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
                         <Chip tone={u.role === "admin" ? "primary" : "neutral"}>{u.role === "admin" ? "Admin" : "Staf"}</Chip>
                         {!u.isActive && <Chip tone="error">Nonaktif</Chip>}
@@ -53,18 +57,26 @@ export default async function UsersPage() {
                       {u.lastLoginAt ? u.lastLoginAt.toLocaleString("id-ID", { timeZone: tz, dateStyle: "medium", timeStyle: "short" }) : "-"}
                     </td>
                     <td>
-                      <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 220 }}>
-                        <ActionForm
+                      <div className="row-actions">
+                        <DialogForm
+                          trigger="Ganti password"
+                          triggerIcon="lock_reset"
+                          title={`Ganti password ${u.username}`}
                           action={resetPasswordAction.bind(null, u.id)}
-                          submitLabel="Reset password"
-                          submitIcon="lock_reset"
-                          variant="text"
-                          className="form"
+                          submitLabel="Simpan password"
                         >
-                          <TextField label="Password baru" name="password" id={`pw-${u.id}`} type="password" minLength={PASSWORD_MIN_LENGTH} required />
-                        </ActionForm>
+                          <PasswordField
+                            label="Password baru"
+                            name="password"
+                            id={`pw-${u.id}`}
+                            minLength={PASSWORD_MIN_LENGTH}
+                            required
+                            supporting={`Minimal ${PASSWORD_MIN_LENGTH} karakter`}
+                          />
+                        </DialogForm>
                         {u.id !== actor.id && (
                           <ActionForm
+                            className="inline-form"
                             action={setUserActiveAction.bind(null, u.id, !u.isActive)}
                             submitLabel={u.isActive ? "Nonaktifkan" : "Aktifkan"}
                             submitIcon={u.isActive ? "block" : "how_to_reg"}
@@ -86,7 +98,8 @@ export default async function UsersPage() {
         </div>
 
         <Card title="Tambah pengguna" icon="person" variant="outlined">
-          <ActionForm action={createUserAction} submitLabel="Tambah" submitIcon="add">
+          <ActionForm action={createUserAction} submitLabel="Tambah pengguna" submitIcon="add">
+            <p className="required-note">Tanda * wajib diisi</p>
             <TextField label="Username" name="username" required supporting="Huruf kecil, angka, titik, garis bawah, strip" />
             <TextField label="Nama" name="name" required />
             <SelectField
@@ -98,7 +111,7 @@ export default async function UsersPage() {
                 { value: "admin", label: "Admin" },
               ]}
             />
-            <TextField label="Password" name="password" type="password" minLength={PASSWORD_MIN_LENGTH} required supporting={`Minimal ${PASSWORD_MIN_LENGTH} karakter`} />
+            <PasswordField label="Password" name="password" minLength={PASSWORD_MIN_LENGTH} required supporting={`Minimal ${PASSWORD_MIN_LENGTH} karakter`} />
           </ActionForm>
         </Card>
       </div>

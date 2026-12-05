@@ -4,18 +4,19 @@ import { Icon, type IconName } from "./Icon";
 
 export type ButtonVariant = "filled" | "tonal" | "outlined" | "text" | "danger";
 
-type CommonProps = { variant?: ButtonVariant; icon?: IconName; children: ReactNode };
+type CommonProps = { variant?: ButtonVariant; icon?: IconName; size?: "small"; children: ReactNode };
 
 /** M3 common button. Renders a link when `href` is set. */
 export function Button({
   variant = "filled",
   icon,
+  size,
   children,
   href,
   external,
   ...rest
 }: CommonProps & { href?: string; external?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
-  const className = `btn btn-${variant} state`;
+  const className = `btn btn-${variant} state${size ? ` ${size}` : ""}`;
   const content = (
     <>
       {icon && <Icon name={icon} />}

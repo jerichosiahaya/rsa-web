@@ -29,7 +29,7 @@ export async function registerVehicleAction(_prev: ActionState, formData: FormDa
   });
   if (result) return result;
   revalidatePath("/");
-  redirect(`/vehicles/${vehicleId}`);
+  redirect(`/vehicles/${vehicleId}?notice=registered`);
 }
 
 export async function updateVehicleAction(vehicleId: number, _prev: ActionState, formData: FormData) {
@@ -57,5 +57,5 @@ export async function updateScheduleAction(vehicleId: number, _prev: ActionState
   });
   if (result) return result;
   revalidatePath("/", "layout");
-  redirect(`/vehicles/${vehicleId}`);
+  redirect(`/vehicles/${vehicleId}?notice=schedule-updated`);
 }

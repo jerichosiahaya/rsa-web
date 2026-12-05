@@ -1,7 +1,7 @@
 import type { Page } from "@/lib/pagination";
-import { IconButton } from "./Button";
+import { Button } from "./Button";
 
-/** Table footer pagination; keeps the other query parameters. */
+/** Table footer pagination with labeled buttons; keeps the other query parameters. */
 export function Pagination({ page, params }: { page: Page<unknown>; params: Record<string, string | undefined> }) {
   const href = (p: number) => {
     const sp = new URLSearchParams();
@@ -11,13 +11,35 @@ export function Pagination({ page, params }: { page: Page<unknown>; params: Reco
   };
   const first = page.total === 0 ? 0 : (page.page - 1) * page.pageSize + 1;
   const last = Math.min(page.page * page.pageSize, page.total);
+  const hasPrev = page.page > 1;
+  const hasNext = page.page < page.pageCount;
   return (
     <nav className="pagination" aria-label="Halaman">
-      <span>
-        {first}–{last} dari {page.total.toLocaleString("id-ID")}
+      <span className="count">
+        Menampilkan {first.toLocaleString("id-ID")}–{last.toLocaleString("id-ID")} dari {page.total.toLocaleString("id-ID")}
       </span>
-      <IconButton icon="chevron_left" label="Halaman sebelumnya" href={href(page.page - 1)} disabled={page.page <= 1} />
-      <IconButton icon="chevron_right" label="Halaman berikutnya" href={href(page.page + 1)} disabled={page.page >= page.pageCount} />
+      {(hasPrev || hasNext) && (
+        <>
+          {hasPrev ? (
+            <Button variant="outlined" size="small" icon="chevron_left" href={href(page.page - 1)}>
+              Sebelumnya
+            </Button>
+          ) : (
+            <Button variant="outlined" size="small" icon="chevron_left" disabled>
+              Sebelumnya
+            </Button>
+          )}
+          {hasNext ? (
+            <Button variant="outlined" size="small" href={href(page.page + 1)}>
+              Berikutnya ›
+            </Button>
+          ) : (
+            <Button variant="outlined" size="small" disabled>
+              Berikutnya ›
+            </Button>
+          )}
+        </>
+      )}
     </nav>
   );
 }

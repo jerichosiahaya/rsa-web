@@ -43,7 +43,7 @@ export default async function ReportingPage({ searchParams }: { searchParams: Pr
         </Button>
         <span style={{ flex: 1 }} />
         <Button variant="outlined" icon="download" href={`/reporting/export?${exportParams}`}>
-          Export CSV
+          Unduh CSV (Excel)
         </Button>
         <PrintButton />
       </form>

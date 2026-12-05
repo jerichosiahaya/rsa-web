@@ -78,11 +78,37 @@ almost no JavaScript.
   - `Tabs`, `SearchBar`, `Pagination`
   - `AppShell` (navigation rail, or a navigation bar on compact screens) and `TopAppBar`
   - `ActionForm`, which adds the confirm dialog, error banner, success snackbar and linear progress.
+  - `DialogForm` (a form in a dialog), `PasswordField` (with "Tampilkan password"), `Notice` (success banner after a redirect)
 - **Icons:** Material Symbols (outlined). Only the icons listed in
   `scripts/generate-icons.ts` are bundled. Add a name there and run `npm run icons`.
 - **Typography:** Roboto, self-hosted via `@fontsource/roboto`.
-- **Compact screens:** tables marked `.table.stack` turn into list items below
-  600px. Give secondary cells a `data-label` attribute.
+- **Compact screens:** tables marked `.table.stack` turn into labeled cards
+  below 840px. Give secondary cells a `data-label` attribute. Below 600px the
+  stats go 2-up, tabs become wrapping pills, and the FAB moves under the title.
+
+### Accessibility and older users
+
+Most staff use the app on phones and many are older, so the UI is tuned for
+readability over density:
+
+- Body text is at least 16px, and no text is smaller than 14px. Buttons are at
+  least 48px tall (44px inside tables).
+- Actions always have a visible text label: row actions, back, pagination,
+  search and WhatsApp are not icon-only.
+- Field labels always sit on the border, and required fields are marked `*`.
+- Dates read as "5 Jun 2027" (booking dates include the weekday), never as
+  ambiguous numbers.
+- Every save confirms it worked. Redirecting actions add `?notice=<code>`,
+  which shows a success banner (codes are whitelisted in
+  `src/components/Notice.tsx`). Errors scroll into view and take focus.
+- The due-date search uses preset chips ("Kemarin", "Hari ini", "Besok", …)
+  instead of asking for a number of days.
+- Destructive actions ask for confirmation, and motion respects
+  `prefers-reduced-motion`.
+
+The audit (axe-core with WCAG 2.1 AA and best-practice rules, plus overflow
+checks at 320, 375, 768, 1024 and 1440px, in light and dark mode) reports no
+violations on any page.
 
 ## Database schema
 

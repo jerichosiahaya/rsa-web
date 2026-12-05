@@ -13,7 +13,7 @@ export function DetailItem({ icon, label, value }: { icon?: IconName; label: str
       )}
       <span className="text">
         <span className="overline">{label}</span>
-        <span className="headline">{empty ? "-" : value}</span>
+        <span className="headline">{empty ? "Belum ada" : value}</span>
       </span>
     </li>
   );
@@ -90,10 +90,11 @@ export function Card({
   );
 }
 
-export function Banner({ tone = "info", children }: { tone?: "info" | "error"; children: ReactNode }) {
+export function Banner({ tone = "info", children }: { tone?: "info" | "error" | "success"; children: ReactNode }) {
+  const icon = tone === "error" ? "error" : tone === "success" ? "check_circle" : "info";
   return (
-    <div className={`banner ${tone}`} role={tone === "error" ? "alert" : undefined}>
-      <Icon name={tone === "error" ? "error" : "info"} size={20} />
+    <div className={`banner ${tone}`} role={tone === "error" ? "alert" : tone === "success" ? "status" : undefined}>
+      <Icon name={icon} size={24} />
       <div>{children}</div>
     </div>
   );

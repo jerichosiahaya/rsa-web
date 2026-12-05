@@ -22,7 +22,8 @@ describe("dates", () => {
   });
 
   it("formats for display", () => {
-    expect(displayDate("2024-07-05")).toBe("05-07-2024");
+    expect(displayDate("2024-07-05")).toBe("5 Jul 2024");
+    expect(displayDate("2024-07-05", { weekday: true })).toBe("Jumat, 5 Jul 2024");
     expect(displayDate(null)).toBe("-");
   });
 

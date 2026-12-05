@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Fab, IconButton } from "@/components/Button";
+import { Button, Fab } from "@/components/Button";
 import { Banner, DueChip, EmptyState } from "@/components/Display";
 import { Icon, type IconName } from "@/components/Icon";
 import { PageTitle } from "@/components/Navigation";
@@ -32,8 +32,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const dealerName = process.env.DEALER_NAME || "CV Kombos Toyota Jayapura";
 
   return (
-    <>
+    <div className="has-fab">
       <PageTitle title={`Halo, ${actor.name.split(" ")[0]}`} subtitle="Pengingat servis kendaraan pelanggan" />
+      <Fab href="/vehicles/new" icon="add">
+        Input baru
+      </Fab>
 
       <div className="stats">
         <Stat tone="tertiary" icon="schedule" label="Jatuh tempo hari ini" value={stats.dueToday} href="/?tab=search&days=0" />
@@ -48,14 +51,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         tabs={[
           { key: "incoming", label: "Akan datang", icon: "event" },
           { key: "overdue", label: "Terlambat", icon: "warning" },
-          { key: "search", label: "Cari due", icon: "search" },
+          { key: "search", label: "Cari jatuh tempo", icon: "search" },
         ]}
       />
-      <SearchBar tab={tab} q={sp.q} days={sp.days} showDays={tab === "search"} />
+      <SearchBar basePath="/" tab={tab} q={sp.q} days={sp.days} showDays={tab === "search"} />
       {tab === "search" && filter.days === undefined ? (
-        <Banner>
-          Isi <b>sisa hari</b> untuk mencari kendaraan berdasarkan jatuh tempo. Misalkan besok = 1, kemarin = -1, seminggu ke depan = 7.
-        </Banner>
+        <Banner>Pilih tanggal jatuh tempo di atas (misalnya &ldquo;Besok&rdquo;) untuk melihat kendaraan yang harus servis pada hari itu.</Banner>
       ) : (
         <div className="table-card">
           <ReminderTable rows={page.items} dealerName={dealerName} />
@@ -63,10 +64,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
       )}
 
-      <Fab href="/vehicles/new" icon="add">
-        Input baru
-      </Fab>
-    </>
+    </div>
   );
 }
 
@@ -94,9 +92,7 @@ function ReminderTable({ rows, dealerName }: { rows: ReminderRow[]; dealerName: 
             <th>Servis selanjutnya</th>
             <th>Booking</th>
             <th>Status</th>
-            <th>
-              <span className="sr-only">Aksi</span>
-            </th>
+            <th>Aksi</th>
           </tr>
         </thead>
         <tbody>
@@ -122,9 +118,17 @@ function ReminderTable({ rows, dealerName }: { rows: ReminderRow[]; dealerName: 
                 </td>
                 <td>
                   <div className="row-actions">
-                    <IconButton icon="build" label="Servis selesai" href={`${href}/service`} />
-                    <IconButton icon={r.bookingId ? "edit" : "event"} label={r.bookingId ? "Ubah booking" : "Booking"} href={`${href}/booking`} />
-                    {wa && <IconButton icon="chat" label="Kirim pengingat WhatsApp" href={wa} external />}
+                    <Button size="small" variant="tonal" icon="build" href={`${href}/service`}>
+                      Servis selesai
+                    </Button>
+                    <Button size="small" variant="outlined" icon={r.bookingId ? "edit" : "event"} href={`${href}/booking`}>
+                      {r.bookingId ? "Ubah booking" : "Booking"}
+                    </Button>
+                    {wa && (
+                      <Button size="small" variant="outlined" icon="chat" href={wa} external>
+                        WhatsApp
+                      </Button>
+                    )}
                   </div>
                 </td>
               </tr>
