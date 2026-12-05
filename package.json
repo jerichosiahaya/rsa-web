@@ -8,7 +8,13 @@
     "build": "next build",
     "start": "next start",
     "lint": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env scripts/migrate.ts",
+    "db:studio": "drizzle-kit studio",
+    "db:import-legacy": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env scripts/import-legacy.ts",
+    "user:create": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env scripts/create-user.ts",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
@@ -24,6 +30,8 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "drizzle-kit": "^0.31.11",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }

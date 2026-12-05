@@ -1,92 +1,141 @@
 # RSA – Reminder Servis Application
 
-Service reminder and booking app for a car dealership: tracks customers, their
+Service reminder and booking app for a car dealership. It tracks customers, their
 cars and service dates, shows which cars are due or overdue, manages service
 bookings, records completed services and exports reports.
 
-Rewritten from plain PHP to **Next.js (App Router) + TypeScript**. The UI is
-intentionally minimal; a redesign is planned.
+A single Next.js application (a monolith) on MySQL/MariaDB. The UI is
+deliberately minimal; a redesign is planned.
 
-## Stack
+## Quick start
 
-- Next.js 16 (App Router, Server Components, Server Actions)
-- MySQL / MariaDB via [Drizzle ORM](https://orm.drizzle.team) + `mysql2`. Every query is parameterised.
-- `zod` for input validation, `jose` for signed session cookies
-- `vitest` for unit tests
+```sh
+npm install
+cp .env.example .env.local          # fill in DATABASE_URL and SESSION_SECRET
+npm run db:migrate                  # create / upgrade the schema
+npm run user:create -- --username admin --name "Admin" --role admin
+npm run dev
+```
 
-## Setup
+`user:create` prints a generated password, or uses `RSA_NEW_PASSWORD` when it is set.
 
-1. Install dependencies: `npm install`
-2. Create a database and import the existing data:
-   ```sh
-   mysql -e "CREATE DATABASE rsa"
-   mysql rsa < db/db.sql
-   mysql rsa < db/migrations/001_pelanggan_auto_increment.sql
-   ```
-   Use a dedicated database user with access to that database only, not `root`.
-3. Copy `.env.example` to `.env.local` and fill it in. Generate `SESSION_SECRET`
-   with `openssl rand -base64 32`.
-4. Run it: `npm run dev` (development) or `npm run build && npm start`.
+Requirements: Node 22+, MySQL 8.0.13+ or MariaDB 10.6+ (utf8mb4 default charset).
 
-Log in with `ADMIN_USERNAME` / `ADMIN_PASSWORD`.
+## Architecture
+
+```
+src/
+  app/                  Next.js routes: pages render data, forms call server actions
+  components/           Shared UI pieces
+  lib/                  Pure helpers usable on client and server (dates, phone, csv, pagination…)
+  server/
+    db/schema.ts        The database schema (single source of truth)
+    db/client.ts        Connection pool + Drizzle instance
+    services/           Business logic and queries — the core of the backend
+    actions/            Server actions: auth → FormData → service → revalidate/redirect
+    auth/               Password hashing, session tokens, current user, rate limiting
+    validation.ts       Shared zod field schemas
+    errors.ts           AppError (user-facing) vs unexpected errors
+  proxy.ts              Redirects anonymous requests to /login
+drizzle/                Generated SQL migrations (committed)
+scripts/                migrate, create-user, import-legacy
+tests/integration/      Service tests against a real database
+```
+
+Layering rules:
+
+- **Services** (`src/server/services`) hold every business rule and query.
+  Each function takes a database handle (`db` or a transaction) and an `Actor`
+  (the signed-in user), validates its own input with zod, and throws `AppError`
+  for anything the user should see. Services don't depend on Next.js, so the
+  CLI scripts and tests use them directly.
+- **Actions and pages** stay thin: authenticate (`requireUser` / `requireAdmin`),
+  pass the input to a service, then revalidate and redirect. `run()` turns an
+  `AppError` into form state and logs anything unexpected.
+- **Auth:** users live in the `users` table with scrypt password hashes. Sessions
+  are signed JWT cookies holding the user id and a `session_version`. Every
+  request reloads the user, so deactivating a user, resetting a password or
+  changing your own password ends that user's sessions immediately.
+  Roles: `admin` (also manages users) and `staff`.
+- **Dates:** business dates are `DATE` strings (`YYYY-MM-DD`); "today" uses
+  `APP_TIMEZONE`. Timestamps are stored in UTC.
+
+## Database schema
+
+```mermaid
+erDiagram
+  customers ||--o{ vehicles : owns
+  vehicles ||--o{ bookings : has
+  vehicles ||--o{ service_records : has
+  bookings |o--o| service_records : "fulfilled by"
+  users ||--o{ bookings : created
+  users ||--o{ service_records : created
+
+  customers { bigint id PK; varchar name; varchar phone; varchar address }
+  vehicles { bigint id PK; bigint customer_id FK; varchar vin UK; varchar plate_number; varchar model; date delivery_date; int odometer_km; date last_service_date; date next_service_date }
+  bookings { bigint id PK; bigint vehicle_id FK; varchar contact_name; varchar contact_phone; date scheduled_date; time scheduled_time; enum status; bigint open_vehicle_id UK }
+  service_records { bigint id PK; bigint vehicle_id FK; bigint booking_id FK; enum type; date service_date; int odometer_km }
+  users { bigint id PK; varchar username UK; varchar password_hash; enum role; bool is_active; int session_version }
+```
+
+- Surrogate `BIGINT UNSIGNED` keys everywhere. The VIN is a unique natural key,
+  not the primary key, so it can be corrected without touching related rows.
+- Every table has `created_at` / `updated_at`. Bookings and service records
+  record `created_by_id`.
+- Phones are stored as digits with the country code (`6281234567890`) and
+  formatted for display.
+- `bookings.status` ∈ `scheduled | completed | cancelled`. The stored generated
+  column `open_vehicle_id` has a unique index, so the database guarantees at
+  most one open booking per vehicle.
+- `service_records` holds completed services (`booked` or `walk_in`), linked to
+  the booking they fulfilled. `vehicles` keeps a denormalised current state
+  (odometer, last/next service) that `recordService` updates in the same
+  transaction, with the vehicle row locked.
+- Indexes cover every foreign key and each filter or sort used by the lists:
+  `vehicles.next_service_date`, `bookings(status, scheduled_date)`,
+  `service_records.service_date`, and others.
+- Lists are paginated in SQL, and the CSV export streams in batches, so memory
+  use doesn't grow with the size of the data.
+
+### Changing the schema
+
+1. Edit `src/server/db/schema.ts`.
+2. `npm run db:generate -- --name short_description` writes a SQL migration to `drizzle/`. Review it and commit it.
+3. `npm run db:migrate` applies pending migrations; run it on every deploy, before starting the app.
+
+CI fails when the schema has changes without a migration.
+
+## Migrating from the PHP version
+
+The old PHP app used `pelanggan`, `mobil`, `detail_servis` and `riwayat`
+(dumps in `db/legacy/`). Import them into a migrated, empty database:
+
+```sh
+mysql -e "CREATE DATABASE rsa_legacy" && mysql rsa_legacy < db/legacy/db.sql
+LEGACY_DATABASE_URL=mysql://user:pass@localhost/rsa_legacy npm run db:import-legacy -- --dry-run
+LEGACY_DATABASE_URL=mysql://user:pass@localhost/rsa_legacy npm run db:import-legacy
+```
+
+The import runs in one transaction and prints counts plus warnings: invalid
+phone numbers, duplicate VINs, and a second open booking for the same car
+(imported as cancelled). Customer ids are preserved.
 
 ## Scripts
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Development server |
-| `npm run build` / `npm start` | Production build / server |
+| `npm run dev` / `build` / `start` | Next.js |
 | `npm run lint` | Type-check |
 | `npm test` | Unit tests |
+| `npm run test:integration` | Service tests against `TEST_DATABASE_URL` (**wiped on each run**) |
+| `npm run db:generate` | Generate a migration from schema changes |
+| `npm run db:migrate` | Apply pending migrations |
+| `npm run db:studio` | Browse the database (Drizzle Studio) |
+| `npm run db:import-legacy` | Import data from the PHP schema |
+| `npm run user:create` | Create a user (e.g. the first admin) |
 
-## Structure
+## Operations
 
-```
-src/
-  proxy.ts                 Redirects anonymous users to /login
-  app/
-    page.tsx               Dashboard: incoming / overdue reminders, search by due days
-    login/                 Login
-    customers/new/         Register customer + car
-    cars/[noRangka]/       Car detail, edit customer & car, periodic service plan
-      edit/                Edit service dates
-      booking/             Create or reschedule a booking
-      service/             Record a completed service (closes the open booking)
-      history/             Service history
-    bookings/              Bookings: incoming / overdue / done / search
-    reporting/             Completed-service report, print, CSV export (export/route.ts)
-  components/              Small shared UI pieces
-  lib/
-    db/                    Drizzle schema mapped onto the legacy tables
-    actions.ts             All mutations (server actions, each checks the session)
-    queries.ts             All reads
-    auth.ts, session-token.ts
-    dates.ts, validation.ts, csv.ts, whatsapp.ts (+ *.test.ts)
-db/                        Legacy SQL dumps and migrations
-diagram/                   ERD and flowcharts
-```
-
-## Data model
-
-Unchanged from the PHP version so existing data works as-is:
-
-- `pelanggan`: customers
-- `mobil`: cars, keyed by chassis number `noRangka`; `id` → `pelanggan.id`
-- `detail_servis`: current service state per car (last/next service, km)
-- `riwayat`: bookings and service history. `status` 1 = walk-in, 2 = booked; `done` 0/1.
-
-## Changes from the PHP version
-
-- **Security:** SQL injection fixed (parameterised queries everywhere). Every
-  page, action and export now requires login (only `index.php` was protected
-  before, and its `login.php` was missing). Output is escaped by React. The
-  `excel.php` echo endpoint is replaced with a server-generated CSV that guards
-  against spreadsheet formulas. Credentials now come from environment variables.
-- **Correctness:** registering a car is a single transaction, and the new
-  customer's id comes from the insert, not a lookup by name. Recording a service
-  updates the booking by its id, not by matching date and status. The
-  edit-customer form now works (it posted to a missing `detail_edit_proses.php`).
-  "Today" uses the business timezone (`APP_TIMEZONE`). Kilometer readings must
-  increase.
-- **Simplified flows:** "Submit" for booked and walk-in services is merged into
-  one *Servis selesai* page. Booking and rescheduling share one page.
+- `GET /api/health` checks the database (returns 503 when unreachable). Use it for load balancers and uptime checks.
+- Login attempts are rate-limited per IP and username, in memory. If the app ever runs as several instances, move the limiter to a shared store (see `src/server/auth/rate-limit.ts`).
+- For local HTTP testing of a production build, set `INSECURE_COOKIES=true`. Never set it in production.

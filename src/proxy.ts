@@ -1,17 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, verifySession } from "@/lib/session-token";
+import { SESSION_COOKIE, verifySessionToken } from "@/server/auth/token";
 
-// Optimistic check: send anonymous visitors to /login.
-// Every page, action and route handler also calls requireSession() itself.
+// Optimistic check only (signature + expiry): send anonymous visitors to /login.
+// Pages, actions and route handlers re-check the user in the database.
 export async function proxy(request: NextRequest) {
-  const session = await verifySession(request.cookies.get(SESSION_COOKIE)?.value);
-  const isLogin = request.nextUrl.pathname === "/login";
+  const session = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
+  const { pathname } = request.nextUrl;
+  const isPublic = pathname === "/login" || pathname === "/api/health";
 
-  if (!session && !isLogin) {
+  if (!session && !isPublic) {
     return NextResponse.redirect(new URL("/login", request.url));
-  }
-  if (session && isLogin) {
-    return NextResponse.redirect(new URL("/", request.url));
   }
   return NextResponse.next();
 }

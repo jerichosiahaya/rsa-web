@@ -67,3 +67,10 @@ export function suggestNextService(deliveryDate: string, lastService: string | n
   }
   return addMonths(lastService, SERVICE_INTERVAL_MONTHS);
 }
+
+/** Adds (or subtracts) whole days. */
+export function addDays(value: string, days: number): string {
+  const d = parse(value);
+  d.setUTCDate(d.getUTCDate() + days);
+  return format(d);
+}

@@ -1,18 +1,22 @@
 import { PageHeader } from "@/components/PageHeader";
+import { Pagination } from "@/components/Pagination";
 import { PrintButton } from "@/components/PrintButton";
-import { requireSession } from "@/lib/auth";
 import { displayDate, isIsoDate } from "@/lib/dates";
-import { RiwayatStatus } from "@/lib/db/schema";
-import { getCompletedServices } from "@/lib/queries";
+import { km } from "@/lib/format";
+import { pageRequest } from "@/lib/pagination";
+import { formatPhone } from "@/lib/phone";
+import { requireUser } from "@/server/auth/session";
+import { getDb } from "@/server/db/client";
+import { listServiceRecords } from "@/server/services/service-records";
 
-type Search = { from?: string; to?: string };
+type Search = { from?: string; to?: string; page?: string };
 
 export default async function ReportingPage({ searchParams }: { searchParams: Promise<Search> }) {
-  await requireSession();
+  await requireUser();
   const sp = await searchParams;
   const from = sp.from && isIsoDate(sp.from) ? sp.from : undefined;
   const to = sp.to && isIsoDate(sp.to) ? sp.to : undefined;
-  const rows = await getCompletedServices(from, to);
+  const page = await listServiceRecords(getDb(), { from, to }, pageRequest(sp.page));
 
   const exportParams = new URLSearchParams();
   if (from) exportParams.set("from", from);
@@ -42,8 +46,7 @@ export default async function ReportingPage({ searchParams }: { searchParams: Pr
           Tampilkan
         </button>
       </form>
-      <p className="muted">{rows.length} servis</p>
-      {rows.length === 0 ? (
+      {page.items.length === 0 ? (
         <p className="empty">Tidak ada data.</p>
       ) : (
         <div className="table-wrap">
@@ -51,32 +54,33 @@ export default async function ReportingPage({ searchParams }: { searchParams: Pr
             <thead>
               <tr>
                 <th>Tanggal Servis</th>
-                <th>Nama Pemesan</th>
-                <th>Telepon Pemesan</th>
                 <th>Pemilik</th>
+                <th>Telepon</th>
                 <th>No Polisi</th>
                 <th>No Rangka</th>
+                <th>Model</th>
                 <th>Jenis</th>
                 <th>Kilometer</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
-                <tr key={r.idRiwayatBooking}>
-                  <td>{displayDate(r.tanggalServis)}</td>
-                  <td>{r.namaBooking}</td>
-                  <td>{r.noTeleponBooking}</td>
-                  <td>{r.nama}</td>
-                  <td>{r.noPolisi}</td>
-                  <td>{r.noRangka}</td>
-                  <td>{r.status === RiwayatStatus.BOOKED ? "Booking" : "Langsung"}</td>
-                  <td>{r.kilometer === null ? "-" : `${r.kilometer.toLocaleString("id-ID")} KM`}</td>
+              {page.items.map((r) => (
+                <tr key={r.id}>
+                  <td>{displayDate(r.serviceDate)}</td>
+                  <td>{r.customerName}</td>
+                  <td>{formatPhone(r.customerPhone)}</td>
+                  <td>{r.plateNumber}</td>
+                  <td>{r.vin}</td>
+                  <td>{r.model}</td>
+                  <td>{r.type === "booked" ? "Booking" : "Langsung"}</td>
+                  <td>{km(r.odometerKm)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+      <Pagination page={page} params={{ from, to }} />
     </>
   );
 }

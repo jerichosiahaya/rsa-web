@@ -1,13 +1,18 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
+import { Pagination } from "@/components/Pagination";
 import { SearchForm } from "@/components/SearchForm";
 import { Tabs } from "@/components/Tabs";
-import { requireSession } from "@/lib/auth";
 import { displayDate } from "@/lib/dates";
-import { getReminderRows, matchesQuery, type ReminderRow } from "@/lib/queries";
+import { parseIntParam } from "@/lib/format";
+import { pageRequest } from "@/lib/pagination";
+import { formatPhone } from "@/lib/phone";
 import { whatsappReminderUrl } from "@/lib/whatsapp";
+import { requireUser } from "@/server/auth/session";
+import { getDb } from "@/server/db/client";
+import { listReminders, type ReminderFilter, type ReminderRow } from "@/server/services/vehicles";
 
-type Search = { tab?: string; q?: string; days?: string };
+type Search = { tab?: string; q?: string; days?: string; page?: string };
 
 function rowClass(due: number | null) {
   if (due === null) return "";
@@ -17,17 +22,14 @@ function rowClass(due: number | null) {
   return "";
 }
 
+const TABS = { incoming: "incoming", overdue: "overdue", search: "days" } as const;
+
 export default async function Dashboard({ searchParams }: { searchParams: Promise<Search> }) {
-  await requireSession();
-  const { tab = "incoming", q, days } = await searchParams;
-  const all = (await getReminderRows()).filter((r) => matchesQuery(q, r.nama, r.telepon, r.noPolisi, r.noRangka));
-
-  const incoming = all.filter((r) => r.due === null || r.due >= 0);
-  const overdue = all.filter((r) => r.due !== null && r.due < 0);
-  const daysNum = days !== undefined && days !== "" ? Number(days) : null;
-  const searched = daysNum === null || Number.isNaN(daysNum) ? [] : all.filter((r) => r.due === daysNum);
-
-  const rows = tab === "overdue" ? overdue : tab === "search" ? searched : incoming;
+  await requireUser();
+  const sp = await searchParams;
+  const tab = (sp.tab && sp.tab in TABS ? sp.tab : "incoming") as keyof typeof TABS;
+  const filter: ReminderFilter = { tab: TABS[tab], q: sp.q, days: parseIntParam(sp.days) };
+  const page = await listReminders(getDb(), filter, pageRequest(sp.page));
   const dealerName = process.env.DEALER_NAME || "CV Kombos Toyota Jayapura";
 
   return (
@@ -35,7 +37,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <PageHeader
         title="Beranda"
         actions={
-          <Link href="/customers/new" className="btn btn-primary">
+          <Link href="/vehicles/new" className="btn btn-primary">
             + Input baru
           </Link>
         }
@@ -44,18 +46,19 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         basePath="/"
         active={tab}
         tabs={[
-          { key: "incoming", label: "Incoming", count: incoming.length },
-          { key: "overdue", label: "Overdue", count: overdue.length },
+          { key: "incoming", label: "Incoming" },
+          { key: "overdue", label: "Overdue" },
           { key: "search", label: "Cari due" },
         ]}
       />
-      <SearchForm tab={tab} q={q} days={days} showDays={tab === "search"} />
+      <SearchForm tab={tab} q={sp.q} days={sp.days} showDays={tab === "search"} />
       {tab === "search" && (
         <p className="alert alert-info">
           Cari berdasarkan <b>due</b> (sisa hari). Misalkan besok = 1, kemarin = -1, seminggu ke depan = 7.
         </p>
       )}
-      <ReminderTable rows={rows} dealerName={dealerName} />
+      <ReminderTable rows={page.items} dealerName={dealerName} />
+      <Pagination page={page} params={{ tab, q: sp.q, days: sp.days }} />
     </>
   );
 }
@@ -78,26 +81,31 @@ function ReminderTable({ rows, dealerName }: { rows: ReminderRow[]; dealerName: 
         </thead>
         <tbody>
           {rows.map((r) => {
-            const car = `/cars/${encodeURIComponent(r.noRangka)}`;
-            const wa = whatsappReminderUrl({ ...r, dealerName });
+            const href = `/vehicles/${r.vehicleId}`;
+            const wa = whatsappReminderUrl({
+              phone: r.customerPhone,
+              name: r.customerName,
+              plateNumber: r.plateNumber,
+              dealerName,
+            });
             return (
-              <tr key={`${r.noRangka}-${r.bookingId ?? "none"}`} className={rowClass(r.due)}>
-                <td>{r.nama}</td>
-                <td>{r.telepon}</td>
-                <td>{r.noPolisi}</td>
-                <td>{displayDate(r.tglServisSelanjutnya)}</td>
+              <tr key={r.vehicleId} className={rowClass(r.due)}>
+                <td>{r.customerName}</td>
+                <td>{formatPhone(r.customerPhone)}</td>
+                <td>{r.plateNumber}</td>
+                <td>{displayDate(r.nextServiceDate)}</td>
                 <td>{r.due ?? "-"}</td>
                 <td>
                   <b>{displayDate(r.bookingDate)}</b>
                 </td>
                 <td className="actions">
-                  <Link href={`${car}/service`} className="btn btn-sm btn-primary">
+                  <Link href={`${href}/service`} className="btn btn-sm btn-primary">
                     Servis selesai
                   </Link>
-                  <Link href={`${car}/booking`} className="btn btn-sm">
+                  <Link href={`${href}/booking`} className="btn btn-sm">
                     {r.bookingId ? "Ubah booking" : "Booking"}
                   </Link>
-                  <Link href={car} className="btn btn-sm">
+                  <Link href={href} className="btn btn-sm">
                     Detail
                   </Link>
                   {wa && (

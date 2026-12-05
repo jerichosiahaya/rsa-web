@@ -85,3 +85,10 @@ tr.row-past { background: var(--past-bg); }
   .nav, .no-print, .search, .tabs, .page-actions { display: none !important; }
   main { max-width: none; padding: 0; }
 }
+.pagination { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1rem; }
+.btn-danger { background: #b42318; border-color: #b42318; color: #fff; }
+.btn-default { background: var(--bg); }
+.field select, .field textarea { padding: 0.45rem 0.6rem; border: 1px solid var(--border); border-radius: 6px; font: inherit; }
+.inline-forms { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: flex-start; }
+.inline-forms .form { max-width: none; }
+.nav .user { color: var(--muted); font-size: 0.875rem; }

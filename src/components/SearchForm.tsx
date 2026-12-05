@@ -1,15 +1,5 @@
 /** GET form that keeps the current tab and filters the list server-side. */
-export function SearchForm({
-  tab,
-  q,
-  days,
-  showDays = false,
-}: {
-  tab: string;
-  q?: string;
-  days?: string;
-  showDays?: boolean;
-}) {
+export function SearchForm({ tab, q, days, showDays = false }: { tab: string; q?: string; days?: string; showDays?: boolean }) {
   return (
     <form className="search" method="get">
       <input type="hidden" name="tab" value={tab} />

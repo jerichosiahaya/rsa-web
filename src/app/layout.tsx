@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Nav } from "@/components/Nav";
-import { getSession } from "@/lib/auth";
+import { getCurrentUser } from "@/server/auth/session";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -10,11 +10,11 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const session = await getSession();
+  const user = await getCurrentUser();
   return (
     <html lang="id">
       <body>
-        {session && <Nav />}
+        {user && <Nav name={user.name} isAdmin={user.role === "admin"} />}
         <main>{children}</main>
       </body>
     </html>
