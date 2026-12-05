@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHeader } from "@/components/PageHeader";
+import { IconButton } from "@/components/Button";
+import { Banner, Chip, DueChip, EmptyState } from "@/components/Display";
+import { PageTitle } from "@/components/Navigation";
 import { Pagination } from "@/components/Pagination";
-import { SearchForm } from "@/components/SearchForm";
+import { SearchBar } from "@/components/SearchBar";
 import { Tabs } from "@/components/Tabs";
 import { displayDate } from "@/lib/dates";
 import { hhmm, km, parseIntParam } from "@/lib/format";
@@ -10,6 +13,8 @@ import { formatPhone } from "@/lib/phone";
 import { requireUser } from "@/server/auth/session";
 import { getDb } from "@/server/db/client";
 import { listBookings, type BookingListItem, type BookingTab } from "@/server/services/bookings";
+
+export const metadata: Metadata = { title: "Booking" };
 
 type Search = { tab?: string; q?: string; days?: string; page?: string };
 
@@ -25,75 +30,96 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   await requireUser();
   const sp = await searchParams;
   const tab = sp.tab && sp.tab in TABS ? sp.tab : "upcoming";
-  const page = await listBookings(getDb(), { tab: TABS[tab], q: sp.q, days: parseIntParam(sp.days) }, pageRequest(sp.page));
+  const days = parseIntParam(sp.days);
+  const page = await listBookings(getDb(), { tab: TABS[tab], q: sp.q, days }, pageRequest(sp.page));
   const isOpen = tab === "upcoming" || tab === "overdue" || tab === "search";
 
   return (
     <>
-      <PageHeader title="Booking servis" />
+      <PageTitle title="Booking servis" subtitle="Jadwal servis yang dipesan pelanggan" />
       <Tabs
         basePath="/bookings"
         active={tab}
         tabs={[
-          { key: "upcoming", label: "Incoming" },
-          { key: "overdue", label: "Overdue" },
-          { key: "completed", label: "Selesai" },
-          { key: "cancelled", label: "Dibatalkan" },
-          { key: "search", label: "Cari due" },
+          { key: "upcoming", label: "Akan datang", icon: "event" },
+          { key: "overdue", label: "Terlewat", icon: "warning" },
+          { key: "completed", label: "Selesai", icon: "check_circle" },
+          { key: "cancelled", label: "Dibatalkan", icon: "event_busy" },
+          { key: "search", label: "Cari due", icon: "search" },
         ]}
       />
-      <SearchForm tab={tab} q={sp.q} days={sp.days} showDays={tab === "search"} />
-      <BookingTable rows={page.items} isOpen={isOpen} showKm={tab === "completed"} />
-      <Pagination page={page} params={{ tab, q: sp.q, days: sp.days }} />
+      <SearchBar tab={tab} q={sp.q} days={sp.days} showDays={tab === "search"} placeholder="Cari pemesan, pemilik, no polisi" />
+      {tab === "search" && days === undefined ? (
+        <Banner>
+          Isi <b>sisa hari</b> untuk mencari booking berdasarkan tanggal. Misalkan besok = 1, kemarin = -1.
+        </Banner>
+      ) : (
+        <div className="table-card">
+          <BookingTable rows={page.items} isOpen={isOpen} showKm={tab === "completed"} />
+          <Pagination page={page} params={{ tab, q: sp.q, days: sp.days }} />
+        </div>
+      )}
     </>
   );
 }
 
 function BookingTable({ rows, isOpen, showKm }: { rows: BookingListItem[]; isOpen: boolean; showKm: boolean }) {
-  if (rows.length === 0) return <p className="empty">Tidak ada data.</p>;
+  if (rows.length === 0) return <EmptyState icon="event" title="Tidak ada booking" />;
   return (
-    <div className="table-wrap">
-      <table>
+    <div className="table-scroll">
+      <table className="table stack">
         <thead>
           <tr>
-            <th>Nama Pemesan</th>
-            <th>Telepon Pemesan</th>
-            <th>Pemilik</th>
-            <th>No Polisi</th>
-            <th>Tanggal Servis</th>
-            <th>Jam</th>
-            {isOpen && <th>Due (hari)</th>}
-            {showKm && <th>Kilometer</th>}
-            <th>Aksi</th>
+            <th>Jadwal</th>
+            <th>Pemesan</th>
+            <th>Kendaraan</th>
+            {isOpen && <th>Status</th>}
+            {showKm && <th className="num">Kilometer</th>}
+            {!isOpen && !showKm && <th>Status</th>}
+            <th>
+              <span className="sr-only">Aksi</span>
+            </th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => {
             const href = `/vehicles/${r.vehicleId}`;
             return (
-              <tr key={r.id} className={isOpen && r.due < 0 ? "row-past" : ""}>
-                <td>{r.contactName}</td>
-                <td>{formatPhone(r.contactPhone)}</td>
-                <td>{r.customerName}</td>
-                <td>{r.plateNumber}</td>
-                <td>{displayDate(r.scheduledDate)}</td>
-                <td>{hhmm(r.scheduledTime)}</td>
-                {isOpen && <td>{r.due}</td>}
-                {showKm && <td>{km(r.odometerKm)}</td>}
-                <td className="actions">
-                  {isOpen && (
-                    <>
-                      <Link href={`${href}/service`} className="btn btn-sm btn-primary">
-                        Servis selesai
-                      </Link>
-                      <Link href={`${href}/booking`} className="btn btn-sm">
-                        Ubah
-                      </Link>
-                    </>
-                  )}
-                  <Link href={href} className="btn btn-sm">
-                    Detail
+              <tr key={r.id}>
+                <td>
+                  <Link href={href} className="row-link strong">
+                    {displayDate(r.scheduledDate)}
                   </Link>
+                  <div className="muted">{hhmm(r.scheduledTime)}</div>
+                </td>
+                <td data-label="Pemesan">
+                  {r.contactName}
+                  <div className="muted">{formatPhone(r.contactPhone)}</div>
+                </td>
+                <td data-label="Kendaraan">
+                  {r.plateNumber ?? "-"}
+                  <div className="muted">{r.customerName}</div>
+                </td>
+                {isOpen && (
+                  <td>
+                    <DueChip due={r.due} />
+                  </td>
+                )}
+                {showKm && <td className="num" data-label="Kilometer">{km(r.odometerKm)}</td>}
+                {!isOpen && !showKm && (
+                  <td>
+                    <Chip>Dibatalkan</Chip>
+                  </td>
+                )}
+                <td>
+                  <div className="row-actions">
+                    {isOpen && (
+                      <>
+                        <IconButton icon="build" label="Servis selesai" href={`${href}/service`} />
+                        <IconButton icon="edit" label="Ubah / batalkan" href={`${href}/booking`} />
+                      </>
+                    )}
+                  </div>
                 </td>
               </tr>
             );

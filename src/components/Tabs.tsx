@@ -1,20 +1,21 @@
 import Link from "next/link";
+import { Icon, type IconName } from "./Icon";
 
-type Tab = { key: string; label: string; count?: number };
+type Tab = { key: string; label: string; icon?: IconName };
 
-/** Tabs driven by the `tab` query parameter, so every tab is linkable. */
+/** M3 primary tabs driven by the `tab` query parameter (every tab is linkable). */
 export function Tabs({ tabs, active, basePath }: { tabs: Tab[]; active: string; basePath: string }) {
   return (
-    <nav className="tabs" aria-label="Tabs">
+    <nav className="tabs" aria-label="Tab">
       {tabs.map((t) => (
         <Link
           key={t.key}
           href={`${basePath}?tab=${t.key}`}
-          className={t.key === active ? "tab active" : "tab"}
+          className="tab state"
           aria-current={t.key === active ? "page" : undefined}
         >
+          {t.icon && <Icon name={t.icon} />}
           {t.label}
-          {t.count !== undefined && <span className="badge">{t.count}</span>}
         </Link>
       ))}
     </nav>

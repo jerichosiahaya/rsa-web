@@ -1,13 +1,15 @@
 "use client";
 
+import { Button } from "@/components/Button";
+import { EmptyState } from "@/components/Display";
+
 export default function Error({ reset }: { error: Error; reset: () => void }) {
   return (
-    <div>
-      <h1>Terjadi kesalahan</h1>
-      <p className="muted">Silakan coba lagi. Jika masalah berlanjut, hubungi admin.</p>
-      <button type="button" className="btn" onClick={reset}>
+    <EmptyState icon="error" title="Terjadi kesalahan">
+      <p>Silakan coba lagi. Jika masalah berlanjut, hubungi admin.</p>
+      <Button variant="tonal" onClick={reset}>
         Coba lagi
-      </button>
-    </div>
+      </Button>
+    </EmptyState>
   );
 }

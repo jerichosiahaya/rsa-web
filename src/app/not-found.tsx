@@ -1,12 +1,13 @@
-import Link from "next/link";
+import { Button } from "@/components/Button";
+import { EmptyState } from "@/components/Display";
 
 export default function NotFound() {
   return (
-    <div>
-      <h1>Data tidak ditemukan</h1>
-      <p>
-        <Link href="/">Kembali ke beranda</Link>
-      </p>
-    </div>
+    <EmptyState icon="search" title="Data tidak ditemukan">
+      <p>Halaman atau data yang Anda cari tidak ada.</p>
+      <Button variant="tonal" icon="home" href="/">
+        Ke beranda
+      </Button>
+    </EmptyState>
   );
 }

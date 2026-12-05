@@ -1,7 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHeader } from "@/components/PageHeader";
+import { Fab, IconButton } from "@/components/Button";
+import { Banner, DueChip, EmptyState } from "@/components/Display";
+import { Icon, type IconName } from "@/components/Icon";
+import { PageTitle } from "@/components/Navigation";
 import { Pagination } from "@/components/Pagination";
-import { SearchForm } from "@/components/SearchForm";
+import { SearchBar } from "@/components/SearchBar";
 import { Tabs } from "@/components/Tabs";
 import { displayDate } from "@/lib/dates";
 import { parseIntParam } from "@/lib/format";
@@ -10,109 +14,118 @@ import { formatPhone } from "@/lib/phone";
 import { whatsappReminderUrl } from "@/lib/whatsapp";
 import { requireUser } from "@/server/auth/session";
 import { getDb } from "@/server/db/client";
-import { listReminders, type ReminderFilter, type ReminderRow } from "@/server/services/vehicles";
+import { getReminderStats, listReminders, type ReminderFilter, type ReminderRow } from "@/server/services/vehicles";
+
+export const metadata: Metadata = { title: "Beranda" };
 
 type Search = { tab?: string; q?: string; days?: string; page?: string };
-
-function rowClass(due: number | null) {
-  if (due === null) return "";
-  if (due < 0) return "row-past";
-  if (due === 0) return "row-warning";
-  if (due <= 3) return "row-danger";
-  return "";
-}
 
 const TABS = { incoming: "incoming", overdue: "overdue", search: "days" } as const;
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<Search> }) {
-  await requireUser();
+  const actor = await requireUser();
   const sp = await searchParams;
   const tab = (sp.tab && sp.tab in TABS ? sp.tab : "incoming") as keyof typeof TABS;
   const filter: ReminderFilter = { tab: TABS[tab], q: sp.q, days: parseIntParam(sp.days) };
-  const page = await listReminders(getDb(), filter, pageRequest(sp.page));
+  const db = getDb();
+  const [page, stats] = await Promise.all([listReminders(db, filter, pageRequest(sp.page)), getReminderStats(db)]);
   const dealerName = process.env.DEALER_NAME || "CV Kombos Toyota Jayapura";
 
   return (
     <>
-      <PageHeader
-        title="Beranda"
-        actions={
-          <Link href="/vehicles/new" className="btn btn-primary">
-            + Input baru
-          </Link>
-        }
-      />
+      <PageTitle title={`Halo, ${actor.name.split(" ")[0]}`} subtitle="Pengingat servis kendaraan pelanggan" />
+
+      <div className="stats">
+        <Stat tone="tertiary" icon="schedule" label="Jatuh tempo hari ini" value={stats.dueToday} href="/?tab=search&days=0" />
+        <Stat tone="primary" icon="calendar_month" label="7 hari ke depan" value={stats.dueThisWeek} href="/?tab=incoming" />
+        <Stat tone="error" icon="warning" label="Terlambat" value={stats.overdue} href="/?tab=overdue" />
+        <Stat tone="secondary" icon="event_available" label="Booking hari ini" value={stats.bookingsToday} href="/bookings" />
+      </div>
+
       <Tabs
         basePath="/"
         active={tab}
         tabs={[
-          { key: "incoming", label: "Incoming" },
-          { key: "overdue", label: "Overdue" },
-          { key: "search", label: "Cari due" },
+          { key: "incoming", label: "Akan datang", icon: "event" },
+          { key: "overdue", label: "Terlambat", icon: "warning" },
+          { key: "search", label: "Cari due", icon: "search" },
         ]}
       />
-      <SearchForm tab={tab} q={sp.q} days={sp.days} showDays={tab === "search"} />
-      {tab === "search" && (
-        <p className="alert alert-info">
-          Cari berdasarkan <b>due</b> (sisa hari). Misalkan besok = 1, kemarin = -1, seminggu ke depan = 7.
-        </p>
+      <SearchBar tab={tab} q={sp.q} days={sp.days} showDays={tab === "search"} />
+      {tab === "search" && filter.days === undefined ? (
+        <Banner>
+          Isi <b>sisa hari</b> untuk mencari kendaraan berdasarkan jatuh tempo. Misalkan besok = 1, kemarin = -1, seminggu ke depan = 7.
+        </Banner>
+      ) : (
+        <div className="table-card">
+          <ReminderTable rows={page.items} dealerName={dealerName} />
+          <Pagination page={page} params={{ tab, q: sp.q, days: sp.days }} />
+        </div>
       )}
-      <ReminderTable rows={page.items} dealerName={dealerName} />
-      <Pagination page={page} params={{ tab, q: sp.q, days: sp.days }} />
+
+      <Fab href="/vehicles/new" icon="add">
+        Input baru
+      </Fab>
     </>
   );
 }
 
-function ReminderTable({ rows, dealerName }: { rows: ReminderRow[]; dealerName: string }) {
-  if (rows.length === 0) return <p className="empty">Tidak ada data.</p>;
+function Stat({ tone, icon, label, value, href }: { tone: string; icon: IconName; label: string; value: number; href: string }) {
   return (
-    <div className="table-wrap">
-      <table>
+    <Link href={href} className={`stat ${tone} state`}>
+      <span className="label">
+        <Icon name={icon} />
+        {label}
+      </span>
+      <span className="value">{value.toLocaleString("id-ID")}</span>
+    </Link>
+  );
+}
+
+function ReminderTable({ rows, dealerName }: { rows: ReminderRow[]; dealerName: string }) {
+  if (rows.length === 0) return <EmptyState icon="check_circle" title="Tidak ada kendaraan" >Tidak ada data yang cocok dengan filter ini.</EmptyState>;
+  return (
+    <div className="table-scroll">
+      <table className="table stack">
         <thead>
           <tr>
-            <th>Nama Pemilik</th>
-            <th>Telepon</th>
+            <th>Pemilik</th>
             <th>No Polisi</th>
-            <th>Servis Selanjutnya</th>
-            <th>Due (hari)</th>
+            <th>Servis selanjutnya</th>
             <th>Booking</th>
-            <th>Aksi</th>
+            <th>Status</th>
+            <th>
+              <span className="sr-only">Aksi</span>
+            </th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => {
             const href = `/vehicles/${r.vehicleId}`;
-            const wa = whatsappReminderUrl({
-              phone: r.customerPhone,
-              name: r.customerName,
-              plateNumber: r.plateNumber,
-              dealerName,
-            });
+            const wa = whatsappReminderUrl({ phone: r.customerPhone, name: r.customerName, plateNumber: r.plateNumber, dealerName });
             return (
-              <tr key={r.vehicleId} className={rowClass(r.due)}>
-                <td>{r.customerName}</td>
-                <td>{formatPhone(r.customerPhone)}</td>
-                <td>{r.plateNumber}</td>
-                <td>{displayDate(r.nextServiceDate)}</td>
-                <td>{r.due ?? "-"}</td>
+              <tr key={r.vehicleId}>
                 <td>
-                  <b>{displayDate(r.bookingDate)}</b>
+                  <Link href={href} className="row-link strong">
+                    {r.customerName}
+                  </Link>
+                  <div className="muted">{formatPhone(r.customerPhone)}</div>
                 </td>
-                <td className="actions">
-                  <Link href={`${href}/service`} className="btn btn-sm btn-primary">
-                    Servis selesai
-                  </Link>
-                  <Link href={`${href}/booking`} className="btn btn-sm">
-                    {r.bookingId ? "Ubah booking" : "Booking"}
-                  </Link>
-                  <Link href={href} className="btn btn-sm">
-                    Detail
-                  </Link>
-                  {wa && (
-                    <a href={wa} target="_blank" rel="noopener noreferrer" className="btn btn-sm">
-                      WhatsApp
-                    </a>
-                  )}
+                <td data-label="No polisi">
+                  {r.plateNumber ?? "-"}
+                  <div className="muted">{r.model}</div>
+                </td>
+                <td data-label="Servis selanjutnya">{displayDate(r.nextServiceDate)}</td>
+                <td data-label="Booking">{r.bookingDate ? <b>{displayDate(r.bookingDate)}</b> : <span className="muted">-</span>}</td>
+                <td>
+                  <DueChip due={r.due} />
+                </td>
+                <td>
+                  <div className="row-actions">
+                    <IconButton icon="build" label="Servis selesai" href={`${href}/service`} />
+                    <IconButton icon={r.bookingId ? "edit" : "event"} label={r.bookingId ? "Ubah booking" : "Booking"} href={`${href}/booking`} />
+                    {wa && <IconButton icon="chat" label="Kirim pengingat WhatsApp" href={wa} external />}
+                  </div>
                 </td>
               </tr>
             );

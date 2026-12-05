@@ -1,22 +1,23 @@
-import Link from "next/link";
 import type { Page } from "@/lib/pagination";
+import { IconButton } from "./Button";
 
-/** Prev/next links that keep the other query parameters. */
+/** Table footer pagination; keeps the other query parameters. */
 export function Pagination({ page, params }: { page: Page<unknown>; params: Record<string, string | undefined> }) {
-  if (page.pageCount <= 1) return <p className="muted">{page.total} data</p>;
   const href = (p: number) => {
     const sp = new URLSearchParams();
     for (const [k, v] of Object.entries(params)) if (v) sp.set(k, v);
     sp.set("page", String(p));
     return `?${sp}`;
   };
+  const first = page.total === 0 ? 0 : (page.page - 1) * page.pageSize + 1;
+  const last = Math.min(page.page * page.pageSize, page.total);
   return (
     <nav className="pagination" aria-label="Halaman">
-      {page.page > 1 ? <Link href={href(page.page - 1)} className="btn btn-sm">← Sebelumnya</Link> : <span />}
-      <span className="muted">
-        Halaman {page.page} dari {page.pageCount} · {page.total} data
+      <span>
+        {first}–{last} dari {page.total.toLocaleString("id-ID")}
       </span>
-      {page.page < page.pageCount ? <Link href={href(page.page + 1)} className="btn btn-sm">Berikutnya →</Link> : <span />}
+      <IconButton icon="chevron_left" label="Halaman sebelumnya" href={href(page.page - 1)} disabled={page.page <= 1} />
+      <IconButton icon="chevron_right" label="Halaman berikutnya" href={href(page.page + 1)} disabled={page.page >= page.pageCount} />
     </nav>
   );
 }

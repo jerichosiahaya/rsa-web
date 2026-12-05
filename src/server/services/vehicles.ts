@@ -195,3 +195,22 @@ export async function listReminders(
   ]);
   return toPage(items, total, page);
 }
+
+export type ReminderStats = { dueToday: number; dueThisWeek: number; overdue: number; bookingsToday: number };
+
+/** Counts for the dashboard summary cards (one query). */
+export async function getReminderStats(db: Executor): Promise<ReminderStats> {
+  const now = today();
+  const weekEnd = addDays(now, 7);
+  const target = sql`coalesce(${bookings.scheduledDate}, ${vehicles.nextServiceDate})`;
+  const [row] = await db
+    .select({
+      dueToday: sql<number>`coalesce(sum(${target} = ${now}), 0)`.mapWith(Number),
+      dueThisWeek: sql<number>`coalesce(sum(${target} > ${now} and ${target} <= ${weekEnd}), 0)`.mapWith(Number),
+      overdue: sql<number>`coalesce(sum(${target} < ${now}), 0)`.mapWith(Number),
+      bookingsToday: sql<number>`coalesce(sum(${bookings.scheduledDate} = ${now}), 0)`.mapWith(Number),
+    })
+    .from(vehicles)
+    .leftJoin(bookings, eq(bookings.openVehicleId, vehicles.id));
+  return row;
+}

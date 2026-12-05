@@ -1,9 +1,11 @@
 "use client";
 
+import { Button } from "./Button";
+
 export function PrintButton() {
   return (
-    <button type="button" className="btn" onClick={() => window.print()}>
+    <Button variant="outlined" icon="print" onClick={() => window.print()}>
       Print
-    </button>
+    </Button>
   );
 }

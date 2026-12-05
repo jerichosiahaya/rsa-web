@@ -1,19 +1,28 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
-import { Field } from "@/components/Field";
+import { Icon } from "@/components/Icon";
+import { TextField } from "@/components/TextField";
 import { login } from "@/server/actions/auth";
 import { getCurrentUser } from "@/server/auth/session";
+
+export const metadata: Metadata = { title: "Masuk" };
 
 export default async function LoginPage() {
   if (await getCurrentUser()) redirect("/");
   return (
-    <div className="login">
-      <h1>RSA</h1>
-      <p className="muted">Reminder Servis Application</p>
-      <ActionForm action={login} submitLabel="Masuk">
-        <Field label="Username" name="username" autoComplete="username" required autoFocus />
-        <Field label="Password" name="password" type="password" autoComplete="current-password" required />
-      </ActionForm>
-    </div>
+    <main className="login-wrap">
+      <div className="login-card">
+        <div className="brand-mark">
+          <Icon name="directions_car" />
+        </div>
+        <h1>Masuk ke RSA</h1>
+        <p>Reminder Servis Application</p>
+        <ActionForm action={login} submitLabel="Masuk">
+          <TextField label="Username" name="username" autoComplete="username" required autoFocus />
+          <TextField label="Password" name="password" type="password" autoComplete="current-password" required />
+        </ActionForm>
+      </div>
+    </main>
   );
 }

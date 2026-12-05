@@ -4,8 +4,8 @@ Service reminder and booking app for a car dealership. It tracks customers, thei
 cars and service dates, shows which cars are due or overdue, manages service
 bookings, records completed services and exports reports.
 
-A single Next.js application (a monolith) on MySQL/MariaDB. The UI is
-deliberately minimal; a redesign is planned.
+A single Next.js application (a monolith) on MySQL/MariaDB, with a
+Material Design 3 interface (light and dark, responsive down to phones).
 
 ## Quick start
 
@@ -59,6 +59,30 @@ Layering rules:
   Roles: `admin` (also manages users) and `staff`.
 - **Dates:** business dates are `DATE` strings (`YYYY-MM-DD`); "today" uses
   `APP_TIMEZONE`. Timestamps are stored in UTC.
+
+## UI (Material Design 3)
+
+The UI implements Material 3 directly in CSS and React server components; it
+does not use a UI component library, so pages stay server-rendered and ship
+almost no JavaScript.
+
+- **Color:** `src/styles/m3-theme.css` is generated from one seed color with
+  Google's `@material/material-color-utilities` (tonal-spot scheme, light and
+  dark via `prefers-color-scheme`). To rebrand, run `npm run theme -- --seed "#RRGGBB"`.
+- **Components:** `src/styles/m3.css` holds tokens (type scale, shape,
+  elevation, motion, state layers) and component styles. The React wrappers
+  live in `src/components`:
+  - `Button`, `IconButton`, `Fab`
+  - `TextField`, `SelectField`, `TextAreaField`
+  - `Card`, `Chip`, `DueChip`, `DetailItem`
+  - `Tabs`, `SearchBar`, `Pagination`
+  - `AppShell` (navigation rail, or a navigation bar on compact screens) and `TopAppBar`
+  - `ActionForm`, which adds the confirm dialog, error banner, success snackbar and linear progress.
+- **Icons:** Material Symbols (outlined). Only the icons listed in
+  `scripts/generate-icons.ts` are bundled. Add a name there and run `npm run icons`.
+- **Typography:** Roboto, self-hosted via `@fontsource/roboto`.
+- **Compact screens:** tables marked `.table.stack` turn into list items below
+  600px. Give secondary cells a `data-label` attribute.
 
 ## Database schema
 
@@ -133,6 +157,8 @@ phone numbers, duplicate VINs, and a second open booking for the same car
 | `npm run db:studio` | Browse the database (Drizzle Studio) |
 | `npm run db:import-legacy` | Import data from the PHP schema |
 | `npm run user:create` | Create a user (e.g. the first admin) |
+| `npm run theme` | Regenerate the M3 color tokens from a seed color |
+| `npm run icons` | Regenerate the bundled Material Symbols |
 
 ## Operations
 

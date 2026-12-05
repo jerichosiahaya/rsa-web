@@ -14,9 +14,12 @@
     "db:studio": "drizzle-kit studio",
     "db:import-legacy": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env scripts/import-legacy.ts",
     "user:create": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env scripts/create-user.ts",
-    "test:integration": "vitest run --config vitest.integration.config.ts"
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "theme": "tsx scripts/generate-theme.ts",
+    "icons": "tsx scripts/generate-icons.ts"
   },
   "dependencies": {
+    "@fontsource/roboto": "^5.3.0",
     "drizzle-orm": "^0.45.4",
     "jose": "^6.2.19",
     "mysql2": "^3.26.1",
@@ -27,6 +30,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@material-symbols/svg-400": "^0.50.0",
+    "@material/material-color-utilities": "^0.4.0",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

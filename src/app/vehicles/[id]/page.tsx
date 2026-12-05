@@ -1,14 +1,16 @@
-import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
-import { Field, Info } from "@/components/Field";
-import { PageHeader } from "@/components/PageHeader";
+import { Button, IconButton } from "@/components/Button";
+import { Card, DetailItem, DetailList, DueChip } from "@/components/Display";
+import { TopAppBar } from "@/components/Navigation";
+import { TextField } from "@/components/TextField";
 import { addMonths, daysBetween, displayDate, SERVICE_INTERVAL_MONTHS, today } from "@/lib/dates";
 import { hhmm, km } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
+import { whatsappReminderUrl } from "@/lib/whatsapp";
 import { updateCustomerAction, updateVehicleAction } from "@/server/actions/vehicles";
 import { loadVehicle } from "./load";
 
-/** Upcoming service plan: every 6 months / +10,000 KM. */
+/** Upcoming service plan: every 6 months, at the next 10,000 KM milestone. */
 function servicePlan(lastService: string, odometer: number) {
   const plan: { date: string; km: number }[] = [];
   let date = lastService;
@@ -21,85 +23,111 @@ function servicePlan(lastService: string, odometer: number) {
   return plan;
 }
 
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { vehicle } = await loadVehicle(params);
+  return { title: vehicle.plateNumber ?? vehicle.vin };
+}
+
 export default async function VehiclePage({ params }: { params: Promise<{ id: string }> }) {
   const { vehicle, customer, openBooking } = await loadVehicle(params);
   const href = `/vehicles/${vehicle.id}`;
   const due = vehicle.nextServiceDate ? daysBetween(today(), vehicle.nextServiceDate) : null;
+  const wa = whatsappReminderUrl({
+    phone: customer.phone,
+    name: customer.name,
+    plateNumber: vehicle.plateNumber,
+    dealerName: process.env.DEALER_NAME || "CV Kombos Toyota Jayapura",
+  });
 
   return (
     <>
-      <PageHeader
-        title={`${vehicle.plateNumber ?? "-"} · ${customer.name}`}
-        back={{ href: "/", label: "Beranda" }}
+      <TopAppBar
+        title={`${vehicle.plateNumber ?? vehicle.vin} · ${customer.name}`}
+        back="/"
         actions={
           <>
-            <Link href={`${href}/service`} className="btn btn-primary">
-              Servis selesai
-            </Link>
-            <Link href={`${href}/booking`} className="btn">
+            {wa && <IconButton icon="chat" label="Kirim pengingat WhatsApp" href={wa} external />}
+            <Button variant="outlined" icon="history" href={`${href}/history`}>
+              Riwayat
+            </Button>
+            <Button variant="tonal" icon={openBooking ? "edit" : "event"} href={`${href}/booking`}>
               {openBooking ? "Ubah booking" : "Booking"}
-            </Link>
-            <Link href={`${href}/history`} className="btn">
-              Riwayat servis
-            </Link>
+            </Button>
+            <Button icon="build" href={`${href}/service`}>
+              Servis selesai
+            </Button>
           </>
         }
       />
 
       <div className="grid">
-        <section className="card">
-          <h2>Jadwal servis</h2>
-          <Info label="Servis terakhir" value={displayDate(vehicle.lastServiceDate)} />
-          <Info label="Servis selanjutnya" value={displayDate(vehicle.nextServiceDate)} />
-          <Info label="Due" value={due === null ? null : `${due} hari`} />
-          <Info label="Kilometer" value={km(vehicle.odometerKm)} />
-          <Info
-            label="Booking"
-            value={openBooking ? `${displayDate(openBooking.scheduledDate)} ${hhmm(openBooking.scheduledTime)}` : null}
-          />
-          <p>
-            <Link href={`${href}/edit`}>Ubah tanggal servis</Link>
-          </p>
-        </section>
+        <Card
+          title="Jadwal servis"
+          icon="calendar_month"
+          variant="filled"
+          actions={
+            <Button variant="text" icon="edit" href={`${href}/edit`}>
+              Ubah tanggal
+            </Button>
+          }
+        >
+          <div style={{ marginBottom: 8 }}>
+            <DueChip due={openBooking ? daysBetween(today(), openBooking.scheduledDate) : due} />
+          </div>
+          <DetailList>
+            <DetailItem icon="event_available" label="Servis selanjutnya" value={displayDate(vehicle.nextServiceDate)} />
+            <DetailItem icon="history" label="Servis terakhir" value={displayDate(vehicle.lastServiceDate)} />
+            <DetailItem icon="speed" label="Kilometer" value={km(vehicle.odometerKm)} />
+            <DetailItem
+              icon="event"
+              label="Booking"
+              value={openBooking ? `${displayDate(openBooking.scheduledDate)}, ${hhmm(openBooking.scheduledTime)} · ${openBooking.contactName}` : null}
+            />
+          </DetailList>
+        </Card>
 
-        <section className="card">
-          <h2>Pelanggan</h2>
-          <ActionForm action={updateCustomerAction.bind(null, customer.id)} submitLabel="Simpan pelanggan">
-            <Field label="Nama" name="name" defaultValue={customer.name} required />
-            <Field label="Telepon" name="phone" type="tel" defaultValue={formatPhone(customer.phone)} required />
-            <Field label="Alamat" name="address" defaultValue={customer.address ?? ""} />
+        <Card title="Pelanggan" icon="person">
+          <ActionForm action={updateCustomerAction.bind(null, customer.id)} submitLabel="Simpan" variant="tonal">
+            <TextField label="Nama" name="name" id="c-name" defaultValue={customer.name} required />
+            <TextField label="Telepon" name="phone" id="c-phone" type="tel" defaultValue={formatPhone(customer.phone)} required />
+            <TextField label="Alamat" name="address" id="c-address" defaultValue={customer.address ?? ""} />
           </ActionForm>
-        </section>
+        </Card>
 
-        <section className="card">
-          <h2>Mobil</h2>
-          <Info label="No Rangka" value={vehicle.vin} />
-          <ActionForm action={updateVehicleAction.bind(null, vehicle.id)} submitLabel="Simpan mobil">
-            <Field label="No Polisi" name="plateNumber" defaultValue={vehicle.plateNumber ?? ""} required />
-            <Field label="Model" name="model" defaultValue={vehicle.model} required />
-            <Field label="No Mesin" name="engineNumber" defaultValue={vehicle.engineNumber ?? ""} />
-            <Field label="Tanggal Beli" name="deliveryDate" type="date" defaultValue={vehicle.deliveryDate ?? ""} />
+        <Card title="Mobil" icon="directions_car">
+          <ActionForm action={updateVehicleAction.bind(null, vehicle.id)} submitLabel="Simpan" variant="tonal">
+            <TextField label="No rangka (VIN)" name="vin" id="v-vin" defaultValue={vehicle.vin} readOnly supporting="Tidak bisa diubah" />
+            <div className="form-row">
+              <TextField label="No polisi" name="plateNumber" id="v-plate" defaultValue={vehicle.plateNumber ?? ""} required />
+              <TextField label="Model" name="model" id="v-model" defaultValue={vehicle.model} required />
+            </div>
+            <div className="form-row">
+              <TextField label="No mesin" name="engineNumber" id="v-engine" defaultValue={vehicle.engineNumber ?? ""} />
+              <TextField label="Tanggal beli" name="deliveryDate" id="v-delivery" type="date" defaultValue={vehicle.deliveryDate ?? ""} />
+            </div>
           </ActionForm>
-        </section>
+        </Card>
       </div>
 
-      <h2>Rencana servis berkala</h2>
+      <h2 className="section-title">Rencana servis berkala</h2>
       {vehicle.odometerKm === null || !vehicle.lastServiceDate ? (
-        <p className="alert alert-info">Belum ada data kilometer / servis terakhir.</p>
+        <p className="text-secondary">Rencana muncul setelah ada data kilometer dan servis terakhir.</p>
       ) : (
-        <div className="table-wrap">
-          <table>
+        <div className="table-card">
+          <table className="table">
             <thead>
               <tr>
-                <th>Perkiraan Tanggal</th>
-                <th>Servis Kilometer</th>
+                <th>#</th>
+                <th>Perkiraan tanggal</th>
+                <th className="num">Servis kilometer</th>
               </tr>
             </thead>
             <tbody>
-              {servicePlan(vehicle.lastServiceDate, vehicle.odometerKm).map((p) => (
+              {servicePlan(vehicle.lastServiceDate, vehicle.odometerKm).map((p, i) => (
                 <tr key={p.date}>
+                  <td className="muted">{i + 1}</td>
                   <td>{displayDate(p.date)}</td>
-                  <td>{km(p.km)}</td>
+                  <td className="num">{km(p.km)}</td>
                 </tr>
               ))}
             </tbody>
