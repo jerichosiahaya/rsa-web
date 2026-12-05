@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Icon, type IconName } from "./Icon";
 import { Button } from "./Button";
 import type { ReactNode } from "react";
+import { LogoMark } from "./Logo";
 import { NavLinks } from "./NavLinks";
 
 export type NavDestination = { href: string; label: string; icon: IconName };
@@ -12,7 +13,7 @@ export function AppShell({ destinations, footer, children }: { destinations: Nav
     <div className="shell">
       <nav className="nav-rail" aria-label="Navigasi utama">
         <Link href="/" className="brand" aria-label="RSA beranda">
-          RSA
+          <LogoMark size={48} />
         </Link>
         <NavLinks destinations={destinations} />
         <span className="spacer" />

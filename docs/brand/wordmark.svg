@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 364 88" role="img" aria-label="RSA – Reminder Servis Application">
+  <g transform="translate(4 4) scale(1.25)">
+  <rect width="64" height="64" rx="15" fill="#1F5FAD"/>
+  <g fill="none" stroke="#fff" stroke-linecap="round">
+    <path d="M16.41 46A18 18 0 0 1 41.27 21.57" stroke-width="5.5"/>
+    <path d="M47.43 27.73A18 18 0 0 1 47.59 46" stroke-width="5.5"/>
+    <path d="M32 37 38.7 30.3" stroke-width="4.5"/>
+  </g>
+  <circle cx="32" cy="37" r="4.5" fill="#fff"/>
+  <circle cx="44.73" cy="24.27" r="5.75" fill="#FFB340"/>
+  </g>
+  <text x="104" y="48" font-family="Roboto, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="38" font-weight="700" letter-spacing="1" fill="#1A1C20">RSA</text>
+  <text x="105" y="74" font-family="Roboto, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#44474E">Reminder Servis Application</text>
+</svg>

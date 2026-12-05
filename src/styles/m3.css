@@ -113,12 +113,9 @@ h1, h2, h3, p { margin: 0; }
   height: 56px;
   margin-bottom: 24px;
   border-radius: var(--md-shape-lg);
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
-  font: var(--md-title-medium);
   text-decoration: none;
-  letter-spacing: 0.5px;
 }
+.logo-mark { display: block; }
 .nav-item {
   display: flex;
   flex-direction: column;
@@ -603,8 +600,7 @@ h1, h2, h3, p { margin: 0; }
 /* ------------------------------------------------------------------ misc */
 .login-wrap { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--md-sys-color-surface-container); }
 .login-card { width: min(420px, 100%); padding: 40px 32px 32px; border-radius: var(--md-shape-xl); background: var(--md-sys-color-surface); box-shadow: var(--md-elevation-1); }
-.login-card .brand-mark { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 24px; border-radius: var(--md-shape-lg); background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
-.login-card .brand-mark .icon { width: 36px; height: 36px; }
+.login-card .brand-mark { margin-bottom: 24px; }
 .login-card h1 { font: var(--md-headline-small); }
 .login-card p { font: var(--md-body-medium); color: var(--md-sys-color-on-surface-variant); margin: 4px 0 32px; }
 

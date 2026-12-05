@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
-import { Icon } from "@/components/Icon";
+import { LogoMark } from "@/components/Logo";
 import { PasswordField } from "@/components/PasswordField";
 import { TextField } from "@/components/TextField";
 import { login } from "@/server/actions/auth";
@@ -15,7 +15,7 @@ export default async function LoginPage() {
     <main className="login-wrap">
       <div className="login-card">
         <div className="brand-mark">
-          <Icon name="directions_car" />
+          <LogoMark size={64} />
         </div>
         <h1>Masuk ke RSA</h1>
         <p>Reminder Servis Application</p>

@@ -1,25 +1,107 @@
-# RSA – Reminder Servis Application
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/wordmark-dark.svg">
+    <img src="docs/brand/wordmark.svg" alt="RSA – Reminder Servis Application" width="360">
+  </picture>
+</p>
 
-Service reminder and booking app for a car dealership. It tracks customers, their
-cars and service dates, shows which cars are due or overdue, manages service
-bookings, records completed services and exports reports.
+<p align="center">
+  <b>Never miss a customer's service date.</b><br>
+  Service reminders, bookings and service history for a car dealership: one simple app for the whole service desk.
+</p>
 
-A single Next.js application (a monolith) on MySQL/MariaDB, with a
-Material Design 3 interface (light and dark, responsive down to phones).
+<p align="center">
+  <a href="../../actions/workflows/ci.yml"><img alt="CI" src="../../actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000?logo=nextdotjs">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white">
+  <img alt="MySQL / MariaDB" src="https://img.shields.io/badge/MySQL%20%2F%20MariaDB-8.0%2B%20%2F%2010.6%2B-4479a1?logo=mysql&logoColor=white">
+  <img alt="Material 3" src="https://img.shields.io/badge/Material%20Design-3-1F5FAD?logo=materialdesign&logoColor=white">
+  <img alt="WCAG 2.1 AA" src="https://img.shields.io/badge/a11y-WCAG%202.1%20AA-2e7d32">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dashboard.png" alt="RSA dashboard on desktop" width="72%">
+  &nbsp;
+  <img src="docs/screenshots/phone-dashboard.png" alt="RSA dashboard on a phone" width="22%">
+</p>
+
+---
+
+**Contents:** [Features](#features) · [Quick start](#quick-start) · [Configuration](#configuration) ·
+[Tech stack](#tech-stack) · [Architecture](#architecture) · [Database](#database) ·
+[Design &amp; accessibility](#design--accessibility) · [Brand](#brand) ·
+[Migrating from PHP](#migrating-from-the-php-version) · [Scripts](#scripts) ·
+[Testing](#testing) · [Operations](#operations)
+
+## Features
+
+| Feature | What it does |
+|---|---|
+| 🔔 **Reminders** | The dashboard shows what is due today, in the next 7 days and overdue, and has a one-tap search by due date ("Hari ini", "Besok", "Seminggu lagi"…). |
+| 💬 **WhatsApp** | Sends the customer a pre-written reminder message in one tap, with the dealer name and plate number filled in. |
+| 📅 **Bookings** | Book, reschedule or cancel a service. The database guarantees at most one open booking per car. |
+| 🔧 **Service records** | Recording a completed service updates the odometer and suggests the next service date (every 6 months, plus the first service 1 month after purchase). |
+| 🚗 **Customers and cars** | Register a customer and car together, edit details, and see the full service and booking history and the 10-step service plan. |
+| 📊 **Reports** | Lists services by date range and exports them as CSV that opens directly in Excel. |
+| 👥 **Users** | Admin and staff roles. Deactivating a user or resetting a password signs that user out immediately. |
+| 📱 **Any screen** | Works on phones, tablets and desktops, in light and dark mode, with large text and labeled buttons for older staff. |
+
+<details>
+<summary><b>More screenshots</b></summary>
+<br>
+
+| Desktop | |
+|---|---|
+| ![Vehicle detail](docs/screenshots/vehicle.png) | ![Bookings](docs/screenshots/bookings.png) |
+| ![Dark mode](docs/screenshots/dashboard-dark.png) | ![Login](docs/screenshots/login.png) |
+
+| Phone | | |
+|---|---|---|
+| <img src="docs/screenshots/phone-dashboard.png" width="240" alt="Dashboard"> | <img src="docs/screenshots/phone-due-search.png" width="240" alt="Due-date search"> | <img src="docs/screenshots/phone-bookings-dark.png" width="240" alt="Bookings, dark mode"> |
+
+</details>
 
 ## Quick start
 
+Requirements: **Node 22+** and **MySQL 8.0.13+** or **MariaDB 10.6+** (with utf8mb4 as the default charset).
+
 ```sh
 npm install
-cp .env.example .env.local          # fill in DATABASE_URL and SESSION_SECRET
-npm run db:migrate                  # create / upgrade the schema
+cp .env.example .env.local          # set DATABASE_URL and SESSION_SECRET
+npm run db:migrate                  # create or upgrade the schema
 npm run user:create -- --username admin --name "Admin" --role admin
-npm run dev
+npm run dev                         # http://localhost:3000
 ```
 
 `user:create` prints a generated password, or uses `RSA_NEW_PASSWORD` when it is set.
 
-Requirements: Node 22+, MySQL 8.0.13+ or MariaDB 10.6+ (utf8mb4 default charset).
+For production: `npm run build`, then run `npm run db:migrate` on every deploy, then `npm start`.
+
+## Configuration
+
+Set these in `.env.local` (see `.env.example`):
+
+| Variable | Required | Description |
+|---|---|---|
+| `DATABASE_URL` | ✅ | `mysql://user:pass@host:3306/rsa`. Use a dedicated least-privilege user. |
+| `SESSION_SECRET` | ✅ | Signs session cookies. Generate with `openssl rand -base64 32`. |
+| `DATABASE_POOL_SIZE` | | Connection pool size (default `10`). |
+| `APP_TIMEZONE` | | Business time zone that decides "today" (default `Asia/Jayapura`). |
+| `DEALER_NAME` | | Dealer name used in WhatsApp messages. |
+| `LEGACY_DATABASE_URL` | | Only for `db:import-legacy`. |
+| `TEST_DATABASE_URL` | | Only for `test:integration`. **This database is wiped.** |
+| `INSECURE_COOKIES` | | `true` allows cookies over plain HTTP, for local tests of a production build. Never set it in production. |
+
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| App | [Next.js 16](https://nextjs.org) App Router, React 19 server components and server actions: one deployable monolith |
+| Data | MySQL / MariaDB via [Drizzle ORM](https://orm.drizzle.team) and the `mysql2` driver, with SQL migrations committed in `drizzle/` |
+| Validation | [zod](https://zod.dev) schemas shared by every service |
+| Auth | scrypt password hashes, signed JWT session cookies ([jose](https://github.com/panva/jose)), per-IP and per-user login rate limiting |
+| UI | Material Design 3 written directly in CSS (no UI library), Roboto, Material Symbols |
+| Tests | Vitest unit tests, and integration tests against a real database in CI |
 
 ## Architecture
 
@@ -42,8 +124,6 @@ scripts/                migrate, create-user, import-legacy
 tests/integration/      Service tests against a real database
 ```
 
-Layering rules:
-
 - **Services** (`src/server/services`) hold every business rule and query.
   Each function takes a database handle (`db` or a transaction) and an `Actor`
   (the signed-in user), validates its own input with zod, and throws `AppError`
@@ -60,57 +140,7 @@ Layering rules:
 - **Dates:** business dates are `DATE` strings (`YYYY-MM-DD`); "today" uses
   `APP_TIMEZONE`. Timestamps are stored in UTC.
 
-## UI (Material Design 3)
-
-The UI implements Material 3 directly in CSS and React server components; it
-does not use a UI component library, so pages stay server-rendered and ship
-almost no JavaScript.
-
-- **Color:** `src/styles/m3-theme.css` is generated from one seed color with
-  Google's `@material/material-color-utilities` (tonal-spot scheme, light and
-  dark via `prefers-color-scheme`). To rebrand, run `npm run theme -- --seed "#RRGGBB"`.
-- **Components:** `src/styles/m3.css` holds tokens (type scale, shape,
-  elevation, motion, state layers) and component styles. The React wrappers
-  live in `src/components`:
-  - `Button`, `IconButton`, `Fab`
-  - `TextField`, `SelectField`, `TextAreaField`
-  - `Card`, `Chip`, `DueChip`, `DetailItem`
-  - `Tabs`, `SearchBar`, `Pagination`
-  - `AppShell` (navigation rail, or a navigation bar on compact screens) and `TopAppBar`
-  - `ActionForm`, which adds the confirm dialog, error banner, success snackbar and linear progress.
-  - `DialogForm` (a form in a dialog), `PasswordField` (with "Tampilkan password"), `Notice` (success banner after a redirect)
-- **Icons:** Material Symbols (outlined). Only the icons listed in
-  `scripts/generate-icons.ts` are bundled. Add a name there and run `npm run icons`.
-- **Typography:** Roboto, self-hosted via `@fontsource/roboto`.
-- **Compact screens:** tables marked `.table.stack` turn into labeled cards
-  below 840px. Give secondary cells a `data-label` attribute. Below 600px the
-  stats go 2-up, tabs become wrapping pills, and the FAB moves under the title.
-
-### Accessibility and older users
-
-Most staff use the app on phones and many are older, so the UI is tuned for
-readability over density:
-
-- Body text is at least 16px, and no text is smaller than 14px. Buttons are at
-  least 48px tall (44px inside tables).
-- Actions always have a visible text label: row actions, back, pagination,
-  search and WhatsApp are not icon-only.
-- Field labels always sit on the border, and required fields are marked `*`.
-- Dates read as "5 Jun 2027" (booking dates include the weekday), never as
-  ambiguous numbers.
-- Every save confirms it worked. Redirecting actions add `?notice=<code>`,
-  which shows a success banner (codes are whitelisted in
-  `src/components/Notice.tsx`). Errors scroll into view and take focus.
-- The due-date search uses preset chips ("Kemarin", "Hari ini", "Besok", …)
-  instead of asking for a number of days.
-- Destructive actions ask for confirmation, and motion respects
-  `prefers-reduced-motion`.
-
-The audit (axe-core with WCAG 2.1 AA and best-practice rules, plus overflow
-checks at 320, 375, 768, 1024 and 1440px, in light and dark mode) reports no
-violations on any page.
-
-## Database schema
+## Database
 
 ```mermaid
 erDiagram
@@ -155,6 +185,78 @@ erDiagram
 
 CI fails when the schema has changes without a migration.
 
+## Design &amp; accessibility
+
+The UI implements **Material Design 3** directly in CSS and React server
+components. It uses no component library, so pages are server-rendered and
+ship almost no JavaScript.
+
+- **Color:** `src/styles/m3-theme.css` is generated from the brand seed color
+  `#1F5FAD` with Google's `@material/material-color-utilities` (tonal-spot
+  scheme, light and dark via `prefers-color-scheme`). To rebrand, run
+  `npm run theme -- --seed "#RRGGBB"`.
+- **Components:** `src/styles/m3.css` holds the tokens (type scale, shape,
+  elevation, motion, state layers) and component styles. The React wrappers
+  live in `src/components`:
+  - `Button`, `Fab`, `TextField`, `PasswordField`
+  - `Card`, `Chip`, `Tabs`, `SearchBar`, `Pagination`
+  - `AppShell`, `TopAppBar`
+  - `ActionForm`, which adds the confirm dialog, error banner, snackbar and progress bar
+  - `DialogForm`, `Notice`
+- **Icons:** only the Material Symbols listed in `scripts/generate-icons.ts`
+  are bundled. Add a name there and run `npm run icons`.
+- **Layout:** a navigation rail on wide screens and a bottom navigation bar on
+  phones. Tables marked `.table.stack` become labeled cards below 840px; give
+  secondary cells a `data-label` attribute. Below 600px the stats go 2-up,
+  tabs wrap, and the main action moves under the title.
+
+### Built for older users
+
+Most staff use the app on a phone, and many are older, so the UI favours
+readability over density:
+
+- **Large text and targets:** body text is at least 16px and no text is smaller
+  than 14px. Buttons are at least 48px tall (44px inside tables).
+- **Words, not just icons:** row actions, back, pagination, search and
+  WhatsApp all show a text label.
+- **Clear forms:** labels always stay visible, required fields are marked with
+  `*`, and passwords have a "Tampilkan password" checkbox.
+- **Unambiguous dates:** "5 Jun 2027", and bookings add the weekday
+  ("Jumat, 5 Jun 2027").
+- **Always confirms:** a save that redirects adds `?notice=<code>` and shows a
+  success banner (the codes are whitelisted in `src/components/Notice.tsx`).
+  Errors scroll into view and take focus, and destructive actions ask first.
+- **No numbers to type:** the due-date search uses preset chips ("Kemarin",
+  "Hari ini", "Besok", …).
+- **Reduced motion:** animation respects `prefers-reduced-motion`.
+
+The audit (axe-core with WCAG 2.1 AA and best-practice rules, plus overflow
+checks at 320, 375, 768, 1024 and 1440px in light and dark mode) reports no
+violations on any page.
+
+## Brand
+
+<img src="docs/brand/logo.svg" width="72" align="left" alt="RSA logo">
+
+The mark is a **service gauge whose needle points at the amber "service due"
+marker**: the moment RSA reminds you about. It stays legible down to 16px.
+<br clear="left">
+
+| Asset | File |
+|---|---|
+| Logo mark (app icon) | [`docs/brand/logo.svg`](docs/brand/logo.svg) |
+| Wordmark, light and dark backgrounds | [`docs/brand/wordmark.svg`](docs/brand/wordmark.svg), [`docs/brand/wordmark-dark.svg`](docs/brand/wordmark-dark.svg) |
+| Favicon and Apple touch icon | `src/app/icon.svg`, `src/app/apple-icon.png` (Next.js serves these automatically) |
+| In-app component | `<LogoMark />` in `src/components/Logo.tsx` |
+
+| Color | Hex | Use |
+|---|---|---|
+| RSA Blue | `#1F5FAD` | Logo tile and the theme seed color |
+| Service Amber | `#FFB340` | The "due" marker. Use it sparingly, for attention only. |
+| White | `#FFFFFF` | Gauge |
+
+Keep the mark on its blue tile. Don't recolor, stretch or rotate it.
+
 ## Migrating from the PHP version
 
 The old PHP app used `pelanggan`, `mobil`, `detail_servis` and `riwayat`
@@ -185,6 +287,18 @@ phone numbers, duplicate VINs, and a second open booking for the same car
 | `npm run user:create` | Create a user (e.g. the first admin) |
 | `npm run theme` | Regenerate the M3 color tokens from a seed color |
 | `npm run icons` | Regenerate the bundled Material Symbols |
+
+## Testing
+
+```sh
+npm run lint                 # type-check
+npm test                     # unit tests (dates, phone numbers, CSV, …)
+TEST_DATABASE_URL=mysql://rsa:rsa@localhost:3306/rsa_test npm run test:integration
+```
+
+CI (`.github/workflows/ci.yml`) runs the type-check, the unit tests, the
+integration tests against MySQL 8.4, a migration drift check and a
+production build on every push.
 
 ## Operations
 
