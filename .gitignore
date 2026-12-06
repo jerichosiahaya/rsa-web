@@ -5,3 +5,7 @@ out/
 next-env.d.ts
 .env
 .env*.local
+
+# Real customer data from the PHP app: keep out of git
+db/legacy/**/*.sql
+db/legacy/**/*.csv

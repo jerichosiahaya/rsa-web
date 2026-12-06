@@ -1,9 +1,9 @@
 # Legacy data (PHP version)
 
-SQL dumps from the original PHP app, in the old schema (`pelanggan`, `mobil`,
-`detail_servis`, `riwayat`). They are not used by the app directly. Load one
-into a separate database and copy it into the new schema with
+Put SQL dumps from the original PHP app here, in the old schema (`pelanggan`,
+`mobil`, `detail_servis`, `riwayat`), then copy them into the new schema with
 `npm run db:import-legacy` (see the main README).
 
-`db.sql` is the most complete dump. Its `pelanggan.id` is not AUTO_INCREMENT;
-that does not matter for the import.
+The dumps contain real customer data, so they are **not** kept in git:
+`*.sql` and `*.csv` in this folder are ignored. Get them from the old server
+or a backup, and never commit them.

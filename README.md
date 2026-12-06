@@ -300,8 +300,10 @@ The README screenshots are taken from this demo data.
 
 ## Migrating from the PHP version
 
-The old PHP app used `pelanggan`, `mobil`, `detail_servis` and `riwayat`
-(dumps in `db/legacy/`). Import them into a migrated, empty database:
+The old PHP app used `pelanggan`, `mobil`, `detail_servis` and `riwayat`.
+The dumps hold real customer data, so they aren't in the repository. Put the
+dump in `db/legacy/` (git ignores it there), then import it into a migrated,
+empty database:
 
 ```sh
 mysql -e "CREATE DATABASE rsa_legacy" && mysql rsa_legacy < db/legacy/db.sql
